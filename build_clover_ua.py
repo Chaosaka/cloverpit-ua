@@ -1,0 +1,247 @@
+from collections import Counter
+from pathlib import Path
+import argparse
+import csv
+import gzip
+import hashlib
+import io
+import json
+import re
+import struct
+
+from clover_assets import Asset, Reader, apply_edits, asset_edits, blob, source_terms
+from clover_glyphs import CyrillicFont, plaque, warning_sign
+
+
+EN = 1
+RU = 10
+BUILD = "22785177"
+BASE_SHA256 = {
+    "Managed/Assembly-CSharp.dll": "7e904219b9c26bb58efd9170d13dfb5070bd848add6d2d117223910284a7498e",
+    "resources.assets": "04ad78a021e834ab65052dd0a5962acf52a9d053de3a6f4b0cb45668444fc4d2",
+    "sharedassets0.assets": "00560e5fed608b4677154b833e4e840055cff15029143bd8f59a2defedf80e9d",
+    "sharedassets0.assets.resS": "22a76f2e5eea200eda237b801ed14ae857f8de4dfc90b26cd52aacbab63d940d",
+    "sharedassets2.assets.resS": "53f17c4aaca1a89a5822a42ed57eb935c91b1d8433f97f40aa82f154023b1187",
+}
+
+ROOT = Path(__file__).resolve().parent
+TOKENS = re.compile(r"\[[^\]\n]+\]|<[^>\n]+>")
+CELL = re.compile(rb'(?:"(?:[^"]|"")*"|[^,"\r\n]*)(?=,|\r\n|\n|\Z)')
+
+
+def original_file(data_root, name):
+    path = data_root / name
+    content = path.read_bytes()
+    if hashlib.sha256(content).hexdigest() != BASE_SHA256[name]:
+        raise ValueError(f"{name}: expected original CloverPit Steam build {BUILD}")
+    return content
+
+
+def text_changes():
+    entries = json.loads((ROOT / "uk.json").read_text("utf-8"))
+    if not isinstance(entries, dict) or len(entries) != 1542:
+        raise ValueError("uk.json must contain the 1542 text entries for this Steam build")
+    if not all(isinstance(value, str) and value.strip() for value in entries.values()):
+        raise ValueError("uk.json contains an empty or invalid translation")
+    return entries
+
+
+def csv_ranges(data):
+    position = 0
+    fields = []
+    while position < len(data):
+        match = CELL.match(data, position)
+        assert match, data[position:position+64]
+        start, end = match.span()
+        fields.append((start, end))
+        if data[end:end + 1] == b",":
+            position = end + 1
+            continue
+        position = end + (2 if data[end:end + 2] == b"\r\n" else 1)
+        yield fields
+        fields = []
+
+
+def encode_csv_cell(value):
+    data = io.StringIO(newline="")
+    csv.writer(data, lineterminator="\r\n").writerow([value])
+    return data.getvalue().removesuffix("\r\n").encode("utf-8")
+
+
+def set_csv_slot(data, ukrainian):
+    r = Reader(data)
+    assert r.str() == "Translations"
+    offset = r.pos
+    sheet = r.blob()
+    assert r.pos == len(data)
+    edits = []
+    rows = list(csv.reader(io.StringIO(sheet.decode("utf-8"))))
+    assert rows[0][-1] == "Russian" and rows[0][EN + 1] == "English"
+    ranges = list(csv_ranges(sheet))
+    assert len(rows) == len(ranges)
+    for index, (row, cells) in enumerate(zip(rows, ranges)):
+        assert len(row) == len(cells) == 12
+        start, end = cells[-1]
+        if index == 0:
+            replacement = b"Ukrainian"
+        elif row[0] in ukrainian:
+            replacement = encode_csv_cell(ukrainian[row[0]].replace("\n", "\r\n"))
+        else:
+            replacement = b""
+        if replacement != sheet[start:end]:
+            edits.append((start, end, replacement))
+    new_sheet = apply_edits(sheet, edits)
+    parsed = list(csv.reader(io.StringIO(new_sheet.decode("utf-8"))))
+    assert len(rows) == len(parsed)
+    assert all(x[:-1] == y[:-1] for x, y in zip(rows, parsed))
+    assert parsed[0][-1] == "Ukrainian"
+    assert {row[0] for row in parsed[1:] if row[-1]} == ukrainian.keys()
+    for row in parsed[1:]:
+        assert row[-1].replace("\r\n", "\n") == ukrainian.get(row[0], ""), row[0]
+    result = [
+        (offset, offset + 4, struct.pack("<i", len(new_sheet))),
+        *[(offset+4+a, offset+4+b, c) for a, b, c in edits],
+    ]
+    padding_start = offset + 4 + len(sheet)
+    result.append((padding_start, r.pos, bytes(-len(new_sheet) % 4)))
+    return result
+
+
+def language_list(data, end):
+    reader = Reader(data, end + 12)
+    language_count = reader.i32()
+    assert language_count == 11
+    result = []
+    for _ in range(language_count):
+        start = reader.pos
+        name = reader.str()
+        code = reader.str()
+        result.append((start, reader.pos, name, code))
+        reader.take(4)
+    return result
+
+
+def set_runtime_slot(data, ukrainian):
+    terms, end = source_terms(data)
+    assert {key for key, (_, values) in terms.items() if values[EN][2]} == ukrainian.keys()
+    slots = language_list(data, end)
+    start, stop, name, code = slots[RU]
+    assert (name, code) == ("Russian", "ru")
+    edits = [(start, stop, blob("Ukrainian") + blob("uk"))]
+    for key, (_, values) in terms.items():
+        a, b, old = values[RU]
+        translated = ukrainian.get(key, "")
+        if Counter(TOKENS.findall(values[EN][2])) != Counter(TOKENS.findall(translated)):
+            raise ValueError(f"Placeholder or tag mismatch in {key}")
+        if "\r\n" in values[EN][2]:
+            translated = translated.replace("\n", "\r\n")
+        if translated != old:
+            edits.append((a, b, blob(translated)))
+    new_data = apply_edits(data, edits)
+    new_terms, new_end = source_terms(new_data)
+    new_slots = language_list(new_data, new_end)
+    assert new_slots[RU][2:] == ("Ukrainian", "uk")
+    assert [a[2:] for a in slots[:RU]] == [a[2:] for a in new_slots[:RU]]
+    assert len(terms) == len(new_terms)
+    for key, (_, old) in terms.items():
+        current = new_terms[key][1]
+        assert [v[2] for v in current[:RU]] == [v[2] for v in old[:RU]]
+        assert current[RU][2].replace("\r\n", "\n") == ukrainian.get(key, ""), key
+    return edits
+
+
+def selector_edits(data):
+    # The game already has a Ukrainian endonym and I2's language name in #US.
+    # Change only the two operands used to initialize the active locale slot.
+    strings_offset = 0x11de14 - 0x2bcbc
+    for token, value in [
+        (0x2bcbc, "Russian"), (0x2bda4, "Русский"), (0x2bd8e, "Українська"), (0x2e41c, "Ukrainian"),
+    ]:
+        position = strings_offset + token
+        encoded = value.encode("utf-16-le")
+        assert data[position] == len(encoded) + 1
+        assert data[position+1:position+1+len(encoded)] == encoded
+    for offset, was, now in ((0x5bc50, 0x2bcbc, 0x2e41c), (0x5bcc8, 0x2bda4, 0x2bd8e)):
+        assert data[offset] == 0x72
+        assert data[offset+1:offset+5] == struct.pack("<I", 0x70000000 | was)
+        yield offset+1, offset+5, struct.pack("<I", 0x70000000 | now)
+
+
+def game_patches(data_root, ukrainian):
+    managed = original_file(data_root, "Managed/Assembly-CSharp.dll")
+    yield "Managed/Assembly-CSharp.dll", managed, list(selector_edits(managed))
+
+    resource = Asset(original_file(data_root, "resources.assets"))
+    edits = asset_edits(resource, {
+        74: set_csv_slot(resource.objects[74].data, ukrainian),
+        1542: set_runtime_slot(resource.objects[1542].data, ukrainian),
+    })
+    yield "resources.assets", resource.data, edits
+
+    font_file = Asset(original_file(data_root, "sharedassets0.assets"))
+    font = CyrillicFont(font_file.objects[901].data)
+    alphabet = "абвгґдеєжзиіїйклмнопрстуфхцчшщьюя"
+    required = set(alphabet + alphabet.upper() + "’…−×№")
+    letters = set().union(*(set(value) for value in ukrainian.values()))
+    needed_punctuation = {char for char in letters if 0x21 <= ord(char) <= 0x7e}
+    changes, pixels = font.add(required | needed_punctuation)
+    yield "sharedassets0.assets", font_file.data, asset_edits(font_file, {901: changes})
+
+    atlas = original_file(data_root, "sharedassets0.assets.resS")
+    for start, end, _ in pixels:
+        assert not any(atlas[start:end]), f"Atlas cell occupied at {start:#x}"
+    yield "sharedassets0.assets.resS", atlas, pixels
+
+    sign_file = original_file(data_root, "sharedassets2.assets.resS")
+    wall = warning_sign()
+    shop = plaque()
+    assert len(wall) == 0x7ffc and len(shop) == 0x4000
+    yield "sharedassets2.assets.resS", sign_file, [
+        (0x033b98d0, 0x033b98d0 + len(wall), wall),
+        (0x065fe080, 0x065fe080 + len(shop), shop),
+    ]
+
+
+def write_patch(data_root, target):
+    ukrainian = text_changes()
+    count = 5
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with gzip.GzipFile(target, "wb", mtime=0) as output:
+        output.write(b"CLUA" + struct.pack("<i", count))
+        written = 0
+        for name, source, edits in game_patches(data_root, ukrainian):
+            edited = apply_edits(source, edits)
+            source_hash = hashlib.sha256(source).digest()
+            result_hash = hashlib.sha256(edited).digest()
+            print(name, len(edits), len(source), len(edited), result_hash.hex())
+            if name.endswith(".assets"):
+                original_asset = Asset(source)
+                updated_asset = Asset(edited)
+                assert set(original_asset.objects) == set(updated_asset.objects)
+                for index in original_asset.objects:
+                    if (name, index) not in [
+                        ("resources.assets", 74), ("resources.assets", 1542),
+                        ("sharedassets0.assets", 901),
+                    ]:
+                        assert original_asset.objects[index].data == updated_asset.objects[index].data
+            encoded_name = name.encode("ascii")
+            assert len(encoded_name) < 128
+            output.write(bytes([len(encoded_name)]) + encoded_name)
+            output.write(source_hash + result_hash)
+            output.write(struct.pack("<i", len(edits)))
+            for start, end, insert in sorted(edits):
+                output.write(struct.pack("<qii", start, end-start, len(insert)))
+                output.write(insert)
+            written += 1
+        assert written == count
+    print(f"{len(ukrainian)} localized terms checked for placeholder parity; {target.stat().st_size} compressed patch bytes")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=f"Build a Ukrainian installer payload for CloverPit Steam {BUILD}.")
+    parser.add_argument("--game", type=Path, required=True, help="Folder containing CloverPit.exe")
+    parser.add_argument("--output", type=Path, required=True, help="Output path for clover-ua.patch.gz")
+    args = parser.parse_args()
+    if not (args.game / "CloverPit.exe").is_file():
+        parser.error("--game must point to the folder containing CloverPit.exe")
+    write_patch(args.game / "CloverPit_Data", args.output)
