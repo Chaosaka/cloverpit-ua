@@ -7,7 +7,8 @@ from pathlib import Path, PurePosixPath
 
 
 MISSING = bytes(32)
-PATCH_COUNT = 12
+PATCH_COUNT = 13
+FAN_ART = "CloverPit-UA-fan-art.zip"
 REPLACEMENTS = {
     "RuntimeInitializeOnLoads.json", "ScriptingAssemblies.json",
     "Managed/CloverPit.Ukrainian.dll",
@@ -48,7 +49,7 @@ def assemble(stream, source, count):
     return b"".join(pieces)
 
 
-def prepare(game, patch, output):
+def prepare(game, patch, output, fan_art=False):
     game = game.resolve()
     output = output.resolve()
     if not (game / "CloverPit.exe").is_file():
@@ -73,7 +74,7 @@ def prepare(game, patch, output):
                 count = struct.unpack("<i", read_exact(stream, 4))[0]
                 path = game / "CloverPit_Data" / name
                 if before == MISSING:
-                    if path.exists() or name != "Managed/CloverPit.Ukrainian.dll":
+                    if path.exists() or name not in {"Managed/CloverPit.Ukrainian.dll", FAN_ART}:
                         raise ValueError(f"Unexpected existing file {name}")
                     original = b""
                 else:
@@ -84,30 +85,34 @@ def prepare(game, patch, output):
                     if before != after:
                         raise ValueError(f"Invalid verification entry {name}")
                     continue
-                if count < 0 or name not in REPLACEMENTS:
+                if count < 0 or name not in REPLACEMENTS | {FAN_ART}:
                     raise ValueError(f"Unexpected file changes for {name}")
                 result = assemble(stream, original, count)
                 if hashlib.sha256(result).digest() != after:
                     raise ValueError(f"SHA-256 mismatch for {name}")
+                if name == FAN_ART and not fan_art:
+                    continue
                 relative = Path("CloverPit_Data") / name
                 target = stage / relative
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(result)
                 hashes[name] = f"{after.hex()}  {relative.as_posix()}\n"
-            if stream.read(1) or hashes.keys() != REPLACEMENTS:
+            expected = REPLACEMENTS | ({FAN_ART} if fan_art else set())
+            if stream.read(1) or FAN_ART not in seen or hashes.keys() != expected:
                 raise ValueError("Unexpected patch contents")
         (stage / "SHA256SUMS.txt").write_text("".join(hashes.values()), encoding="ascii")
         stage.rename(output)
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Prepare the three CloverPit Ukrainian files outside the game")
+    parser = argparse.ArgumentParser(description="Prepare the CloverPit Ukrainian files outside the game")
     parser.add_argument("--game", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--patch", type=Path, default=Path(__file__).with_name("CloverPit-UA.patch.gz"))
+    parser.add_argument("--fan-art", action="store_true")
     args = parser.parse_args()
     try:
-        prepare(args.game, args.patch, args.output)
+        prepare(args.game, args.patch, args.output, args.fan_art)
     except (OSError, ValueError) as error:
         parser.exit(1, f"{error}\n")
     print(args.output.resolve())

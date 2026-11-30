@@ -40,6 +40,7 @@ namespace CloverPit.Ukrainian
         private readonly List<MatTextureSwitcher_Localizer> localizedMaterials = new List<MatTextureSwitcher_Localizer>();
         private readonly List<TMP_FontAsset> extendedFonts = new List<TMP_FontAsset>();
         private readonly TextLayout textLayout = new TextLayout();
+        private FanArt fanArt;
         private TMP_FontAsset selectedFont;
         private TMP_FontAsset fallbackFont;
         private bool originalStyle;
@@ -62,6 +63,7 @@ namespace CloverPit.Ukrainian
                 foreach (TextureEdit texture in textures)
                     locale.textureEdits.Add(texture.Name, texture);
                 locale.LoadFonts();
+                locale.fanArt = FanArt.Load();
             }
             catch (Exception error)
             {
@@ -120,6 +122,12 @@ namespace CloverPit.Ukrainian
             RestorePresentation();
         }
 
+        private void OnDestroy()
+        {
+            if (fanArt != null)
+                fanArt.Release();
+        }
+
         private void SceneLoaded(Scene scene, LoadSceneMode mode)
         {
             if (Master.instance && !Master.instance.ENGLISH_ONLY_BUILD)
@@ -154,6 +162,8 @@ namespace CloverPit.Ukrainian
                 localized = true;
                 nextScan = Time.unscaledTime + 0.75f;
                 ApplyPresentation();
+                if (fanArt != null)
+                    fanArt.Apply();
             }
             textLayout.Update();
         }
@@ -300,6 +310,8 @@ namespace CloverPit.Ukrainian
         private void RestorePresentation()
         {
             textLayout.Restore();
+            if (fanArt != null)
+                fanArt.Restore();
             for (int i = materialBindings.Count - 1; i >= 0; i--)
             {
                 MaterialBinding binding = materialBindings[i];

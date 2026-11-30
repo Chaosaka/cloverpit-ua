@@ -15,12 +15,13 @@ internal sealed class InstallerWindow : Form
     private readonly Panel content;
     private readonly TextBox path;
     private readonly Label status;
+    private readonly CheckBox fanArt;
     private readonly Button install;
     private readonly Button browse;
-    private readonly Func<string, string> apply;
+    private readonly Func<string, bool, string> apply;
     private bool busy;
 
-    internal InstallerWindow(string suggestedPath, Func<string, string> apply)
+    internal InstallerWindow(string suggestedPath, Func<string, bool, string> apply)
     {
         this.apply = apply;
         Text = "CloverPit · Українська локалізація";
@@ -28,7 +29,7 @@ internal sealed class InstallerWindow : Form
         ForeColor = Ivory;
         Font = new Font("Segoe UI", 10);
         AutoScaleMode = AutoScaleMode.Font;
-        ClientSize = new Size(632, 360);
+        ClientSize = new Size(632, 430);
         StartPosition = FormStartPosition.CenterScreen;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
@@ -42,7 +43,7 @@ internal sealed class InstallerWindow : Form
         subtitle.BackColor = Color.Transparent;
         banner.Controls.AddRange(new Control[] { title, subtitle });
 
-        content = new Panel { Bounds = new Rectangle(0, 112, 632, 248) };
+        content = new Panel { Bounds = new Rectangle(0, 112, 632, 318) };
         var pathLabel = NewLabel("Папка гри", 28, 25, 560, 27, Ivory, new Font(Font, FontStyle.Bold));
         var field = new Panel { Bounds = new Rectangle(28, 56, 462, 43), BackColor = Raised };
         field.Paint += delegate(object sender, PaintEventArgs e)
@@ -56,13 +57,19 @@ internal sealed class InstallerWindow : Form
         field.Controls.Add(path);
         browse = MakeButton("Огляд…", new Rectangle(502, 56, 102, 43), false);
         browse.Click += PickFolder;
+        fanArt = new CheckBox {
+            Text = "Додаткове оформлення кімнати", Bounds = new Rectangle(28, 111, 570, 30),
+            ForeColor = Ivory, Font = new Font(Font, FontStyle.Bold)
+        };
+        var fanArtDetails = NewLabel("Chaos, «Відчай», «Вечірній борг» і табличка «Хрещатик».",
+            47, 142, 557, 24, Muted, Font);
         status = NewLabel("Вкажіть папку з CloverPit.exe. Перед встановленням закрийте гру.",
-            28, 111, 570, 50, Muted, Font);
-        install = MakeButton("Встановити українську", new Rectangle(351, 176, 253, 44), true);
+            28, 179, 570, 60, Muted, Font);
+        install = MakeButton("Встановити українську", new Rectangle(351, 246, 253, 44), true);
         install.Click += Install;
         path.TextChanged += delegate { install.Enabled = !busy && path.Text.Trim().Length > 0; };
         install.Enabled = path.Text.Trim().Length > 0;
-        content.Controls.AddRange(new Control[] { pathLabel, field, browse, status, install });
+        content.Controls.AddRange(new Control[] { pathLabel, field, browse, fanArt, fanArtDetails, status, install });
         Controls.AddRange(new Control[] { banner, content });
         AcceptButton = install;
         ActiveControl = path;
@@ -82,11 +89,12 @@ internal sealed class InstallerWindow : Form
     private async void Install(object sender, EventArgs args)
     {
         string folder = path.Text;
+        bool includeFanArt = fanArt.Checked;
         SetBusy(true);
         try
         {
-            await Task.Run(() => apply(folder));
-            ShowComplete();
+            await Task.Run(() => apply(folder, includeFanArt));
+            ShowComplete(includeFanArt);
         }
         catch (Exception error)
         {
@@ -111,6 +119,7 @@ internal sealed class InstallerWindow : Form
         busy = value;
         UseWaitCursor = value;
         browse.Enabled = !value;
+        fanArt.Enabled = !value;
         path.ReadOnly = value;
         install.Enabled = !value && path.Text.Trim().Length > 0;
         if (value)
@@ -120,15 +129,17 @@ internal sealed class InstallerWindow : Form
         }
     }
 
-    internal void ShowComplete()
+    internal void ShowComplete(bool includeFanArt = false)
     {
         foreach (Control control in content.Controls)
             control.Visible = false;
         var done = NewLabel("Готово", 28, 23, 540, 56, Brass,
             new Font("Bahnschrift SemiCondensed", 27, FontStyle.Bold));
-        var next = NewLabel("Запустіть CloverPit у Steam і виберіть «Українська» в налаштуваннях мови.",
-            30, 91, 550, 61, Ivory, Font);
-        var close = MakeButton("Закрити", new Rectangle(427, 176, 177, 44), true);
+        string instructions = "Запустіть CloverPit у Steam і виберіть «Українська» в налаштуваннях мови.";
+        if (includeFanArt)
+            instructions += "\n\nДодаткове оформлення з’явиться після вибору української.";
+        var next = NewLabel(instructions, 30, 91, 550, 125, Ivory, Font);
+        var close = MakeButton("Закрити", new Rectangle(427, 246, 177, 44), true);
         close.Click += delegate { Close(); };
         content.Controls.AddRange(new Control[] { done, next, close });
         AcceptButton = close;

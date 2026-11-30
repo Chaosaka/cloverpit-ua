@@ -65,6 +65,7 @@ TOKENS = re.compile(r"\[[^\]\n]+\]|<[^>\n]+>")
 
 MODULE = "CloverPit.Ukrainian"
 MODULE_PATH = f"Managed/{MODULE}.dll"
+FAN_ART_PATH = "CloverPit-UA-fan-art.zip"
 TEXTURE_ASSETS = ("sharedassets0.assets", "sharedassets2.assets")
 SCRIPT_MANIFEST = "ScriptingAssemblies.json"
 STARTUP_MANIFEST = "RuntimeInitializeOnLoads.json"
@@ -234,12 +235,13 @@ def game_patches(data_root, module_path):
         edits = manifest_edits(name, original) if name in (SCRIPT_MANIFEST, STARTUP_MANIFEST) else []
         yield name, original, edits
     yield MODULE_PATH, None, [(0, 0, module_path.read_bytes())]
+    yield FAN_ART_PATH, None, [(0, 0, (ROOT / FAN_ART_PATH).read_bytes())]
 
 
 def write_patch(data_root, module_path, target):
     legacy = json.loads((Path(__file__).parent / "legacy-hashes.json").read_text("utf-8"))
     with open_payload(target) as output:
-        output.write(b"CLU4" + struct.pack("<i", len(BASE_SHA256) + 1))
+        output.write(b"CLU4" + struct.pack("<i", len(BASE_SHA256) + 2))
         for name, source, edits in game_patches(data_root, module_path):
             result = apply_edits(source or b"", edits)
             before = hashlib.sha256(source).digest() if source is not None else MISSING

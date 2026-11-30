@@ -25,14 +25,14 @@ if ($LASTEXITCODE -ne 0) {
 
 $managed = Join-Path $gameFolder 'CloverPit_Data\Managed'
 $modulePath = Join-Path $outputFolder 'CloverPit.Ukrainian.dll'
-$moduleReferences = @('mscorlib', 'netstandard', 'System', 'System.Core', 'Assembly-CSharp',
+$moduleReferences = @('mscorlib', 'netstandard', 'System', 'System.Core', 'System.IO.Compression', 'Assembly-CSharp',
     'Unity.TextMeshPro', 'UnityEngine.CoreModule', 'UnityEngine.TextCoreFontEngineModule',
     'UnityEngine.TextCoreTextEngineModule', 'UnityEngine.TextRenderingModule', 'UnityEngine.UI',
-    'UnityEngine.UIModule')
+    'UnityEngine.UIModule', 'UnityEngine.ImageConversionModule')
 $moduleOptions = @('/nologo', '/noconfig', '/nostdlib', '/optimize+', '/target:library', '/codepage:65001',
     "/resource:$localePath,locale.gz", "/out:$modulePath")
 $moduleOptions += $moduleReferences | ForEach-Object { "/reference:$(Join-Path $managed "$_.dll")" }
-& $frameworkCompiler @moduleOptions (Join-Path $PSScriptRoot 'Locale.cs') (Join-Path $PSScriptRoot 'MenuShadow.cs') (Join-Path $PSScriptRoot 'TextLayout.cs')
+& $frameworkCompiler @moduleOptions (Join-Path $PSScriptRoot 'Locale.cs') (Join-Path $PSScriptRoot 'MenuShadow.cs') (Join-Path $PSScriptRoot 'TextLayout.cs') (Join-Path $PSScriptRoot 'FanArt.cs')
 if ($LASTEXITCODE -ne 0) {
     throw 'Unity module compilation failed.'
 }
@@ -52,7 +52,7 @@ if ($LASTEXITCODE -ne 0) {
     throw 'Installer compilation failed.'
 }
 
-$archivePath = Join-Path $outputFolder 'CloverPit-UA-v1.1.1-22785177.zip'
+$archivePath = Join-Path $outputFolder 'CloverPit-UA-v1.2.0-22785177.zip'
 $files = @($exePath, $patchPath, (Join-Path $PSScriptRoot 'README.md'), (Join-Path $PSScriptRoot 'MANUAL.md'),
     (Join-Path $PSScriptRoot 'Prepare-Manual.py'))
 Compress-Archive -LiteralPath $files -DestinationPath $archivePath -Force

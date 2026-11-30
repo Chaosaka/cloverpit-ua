@@ -13,14 +13,15 @@ using System.Windows.Forms;
 
 [assembly: AssemblyProduct("CloverPit — Українська локалізація")]
 [assembly: AssemblyTitle("CloverPit UA")]
-[assembly: AssemblyFileVersion("1.1.1.0")]
+[assembly: AssemblyFileVersion("1.2.0.0")]
 
 internal static class CloverPitUA
 {
     private const string Build = "22785177";
-    private const string Version = "v1.1.1";
+    private const string Version = "v1.2.0";
     private const string Backup = "CloverPit-UA-backup";
-    private const int PatchFileCount = 12;
+    private const string FanArtFile = "CloverPit-UA-fan-art.zip";
+    private const int PatchFileCount = 13;
     private static readonly byte[] Missing = new byte[32];
 
     private sealed class Edit
@@ -39,6 +40,7 @@ internal static class CloverPitUA
         public Edit[] Edits;
 
         public bool IsAddition { get { return Original.SequenceEqual(Missing); } }
+        public bool IsFanArt { get { return RelativePath == FanArtFile; } }
     }
 
     private sealed class Target
@@ -46,6 +48,7 @@ internal static class CloverPitUA
         public Patch Patch;
         public string Path;
         public byte[] InitialHash;
+        public bool RestoreOriginal;
 
         public bool IsCurrent { get { return InitialHash.SequenceEqual(Patch.Ukrainian); } }
         public bool IsOriginal { get { return InitialHash.SequenceEqual(Patch.Original); } }
@@ -58,10 +61,16 @@ internal static class CloverPitUA
         {
             try
             {
-                if (args.Length > 2 || (args[0] != "--check" && args[0] != "--install" && args[0] != "--restore"))
-                    throw new ArgumentException("Параметри: --check, --install або --restore; далі шлях до папки гри.");
-                string folder = args.Length == 2 ? args[1] : FindCloverPit();
-                Console.WriteLine(args[0] == "--check" ? Inspect(folder) : Change(folder, args[0] == "--restore"));
+                string action = args[0];
+                string[] options = args.Skip(1).ToArray();
+                bool fanArt = options.Contains("--fan-art");
+                string[] folders = options.Where(option => !option.StartsWith("--", StringComparison.Ordinal)).ToArray();
+                bool validAction = action == "--check" || action == "--install" || action == "--restore";
+                if (!validAction || folders.Length > 1 || options.Length != folders.Length + (fanArt ? 1 : 0) ||
+                    (fanArt && action != "--install"))
+                    throw new ArgumentException("Укажіть --check, --install або --restore і шлях до гри. Для --install можна додати --fan-art.");
+                string folder = folders.Length == 1 ? folders[0] : FindCloverPit();
+                Console.WriteLine(action == "--check" ? Inspect(folder) : Change(folder, action == "--restore", fanArt));
                 return 0;
             }
             catch (Exception error)
@@ -73,7 +82,7 @@ internal static class CloverPitUA
 
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
-        using (var window = new InstallerWindow(FindCloverPit(), folder => Change(folder, false)))
+        using (var window = new InstallerWindow(FindCloverPit(), (folder, fanArt) => Change(folder, false, fanArt)))
             Application.Run(window);
         return 0;
     }
@@ -218,14 +227,16 @@ internal static class CloverPitUA
     private static string Inspect(string folder)
     {
         List<Target> files = GetTargets(GameRoot(folder));
-        if (files.All(target => target.IsCurrent))
-            return "Українізатор " + Version + " встановлено. У грі виберіть «Українська».";
+        if (files.Where(target => !target.Patch.IsFanArt).All(target => target.IsCurrent))
+            return "Українізатор " + Version + " встановлено. У грі виберіть «Українська». " +
+                (files.Any(target => target.Patch.IsFanArt && target.IsCurrent)
+                    ? "Додаткове оформлення встановлено." : "Додаткове оформлення вимкнено.");
         if (files.All(target => target.IsOriginal))
             return "Оригінальні файли збірки " + Build + " пройшли перевірку. Можна встановлювати.";
         return "Знайдено попередню або частково встановлену локалізацію. Натисніть «Встановити», щоб оновити до " + Version + ".";
     }
 
-    private static string Change(string folder, bool restore)
+    private static string Change(string folder, bool restore, bool fanArt)
     {
         string root = GameRoot(folder);
         EnsureGameClosed();
@@ -234,17 +245,20 @@ internal static class CloverPitUA
         using (var guard = new FileStream(lockFile, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None,
                                           4096, FileOptions.DeleteOnClose))
         {
-            List<Target> selected = GetTargets(root).Where(target => !(restore ? target.IsOriginal : target.IsCurrent)).ToList();
+            List<Target> targets = GetTargets(root);
+            foreach (Target target in targets)
+                target.RestoreOriginal = restore || (target.Patch.IsFanArt && !fanArt);
+            List<Target> selected = targets.Where(target => !(target.RestoreOriginal ? target.IsOriginal : target.IsCurrent)).ToList();
             if (selected.Count == 0)
                 return restore ? "Гра вже використовує оригінальні файли." : "Українізатор уже встановлено. У грі виберіть «Українська».";
-            StageAndCommit(root, backupRoot, selected, restore);
+            StageAndCommit(root, backupRoot, selected);
         }
         return restore
             ? "Оригінальні файли гри відновлено."
             : "Українізатор встановлено. Запустіть CloverPit і виберіть «Українська» в налаштуваннях мови.";
     }
 
-    private static void StageAndCommit(string root, string backupRoot, List<Target> targets, bool restore)
+    private static void StageAndCommit(string root, string backupRoot, List<Target> targets)
     {
         string work = Path.Combine(root, "CloverPit-UA-" + Guid.NewGuid().ToString("N"));
         string[] staged = targets.Select((target, index) => Path.Combine(work, index + ".new")).ToArray();
@@ -259,7 +273,7 @@ internal static class CloverPitUA
                 Target target = targets[i];
                 if (target.Patch.IsAddition)
                 {
-                    if (!restore)
+                    if (!target.RestoreOriginal)
                     {
                         BuildFile(target.Patch, null, staged[i]);
                         VerifyStaged(staged[i], target.Patch.Ukrainian, target.Patch.RelativePath);
@@ -279,12 +293,12 @@ internal static class CloverPitUA
                 if (!File.Exists(backupFile) || !HashFile(backupFile).SequenceEqual(target.Patch.Original))
                     throw new InvalidDataException("Потрібна справна резервна копія " + target.Patch.RelativePath +
                         ". Оригінал можна відновити перевіркою цілісності файлів у Steam.");
-                if (restore)
+                if (target.RestoreOriginal)
                     File.Copy(backupFile, staged[i]);
                 else
                     BuildFile(target.Patch, backupFile, staged[i]);
 
-                VerifyStaged(staged[i], restore ? target.Patch.Original : target.Patch.Ukrainian,
+                VerifyStaged(staged[i], target.RestoreOriginal ? target.Patch.Original : target.Patch.Ukrainian,
                              target.Patch.RelativePath);
             }
 
@@ -294,7 +308,7 @@ internal static class CloverPitUA
                 Target target = targets[i];
                 if (!HashOrMissing(target.Path).SequenceEqual(target.InitialHash))
                     throw new IOException("Файл " + target.Patch.RelativePath + " змінився під час роботи.");
-                if (target.Patch.IsAddition && restore)
+                if (target.Patch.IsAddition && target.RestoreOriginal)
                     File.Move(target.Path, prior[i]);
                 else if (target.Patch.IsAddition && target.IsOriginal)
                     File.Move(staged[i], target.Path);
@@ -310,7 +324,7 @@ internal static class CloverPitUA
                 try
                 {
                     Target target = targets[index];
-                    if (target.Patch.IsAddition && restore)
+                    if (target.Patch.IsAddition && target.RestoreOriginal)
                         File.Move(prior[index], target.Path);
                     else if (target.Patch.IsAddition && target.IsOriginal)
                         File.Delete(target.Path);
