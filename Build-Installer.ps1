@@ -31,6 +31,6 @@ if ($LASTEXITCODE -ne 0) {
     throw 'Installer compilation failed.'
 }
 
-$archivePath = Join-Path $outputFolder 'CloverPit-UA-v1.0.5-22785177.zip'
+$archivePath = Join-Path $outputFolder 'CloverPit-UA-v1.0.6-22785177.zip'
 Compress-Archive -LiteralPath $exePath, (Join-Path $PSScriptRoot 'README.md') -DestinationPath $archivePath -Force
 Get-Item -LiteralPath $archivePath

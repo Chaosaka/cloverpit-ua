@@ -296,9 +296,11 @@ CARD_GLYPHS = {
 
 COMPACT_GLYPHS = {
     "А": (".#.", "#.#", "###", "#.#", "#.#"),
+    "Б": ("###", "#..", "##.", "#.#", "##."),
     "В": ("##.", "#.#", "##.", "#.#", "##."),
     "Г": ("###", "#..", "#..", "#..", "#.."),
     "Д": (".##.", ".#.#", ".#.#", "####", "#..#"),
+    "Є": (".##", "#..", "##.", "#..", ".##"),
     "И": ("#..#", "#.##", "#.#.", "##.#", "#..#"),
     "І": ("###", ".#.", ".#.", ".#.", "###"),
     "К": ("#.#", "#.#", "##.", "#.#", "#.#"),
@@ -306,6 +308,7 @@ COMPACT_GLYPHS = {
     "Н": ("#.#", "#.#", "###", "#.#", "#.#"),
     "О": (".#.", "#.#", "#.#", "#.#", ".#."),
     "П": ("###", "#.#", "#.#", "#.#", "#.#"),
+    "Р": ("##.", "#.#", "##.", "#..", "#.."),
     "С": (".##", "#..", "#..", "#..", ".##"),
     "Т": ("###", ".#.", ".#.", ".#.", ".#."),
     "У": ("#.#", "#.#", ".##", "..#", "##."),
@@ -316,13 +319,13 @@ COMPACT_GLYPHS = {
 }
 
 
-def texture_pixel(pixels, x, y):
-    start = (y * 128 + x) * 4
+def texture_pixel(pixels, x, y, width=128):
+    start = (y * width + x) * 4
     return tuple(pixels[start:start + 3])
 
 
-def put_texture_pixel(pixels, x, y, color, opacity=255):
-    start = (y * 128 + x) * 4
+def put_texture_pixel(pixels, x, y, color, opacity=255, *, width=128):
+    start = (y * width + x) * 4
     if opacity == 255:
         pixels[start:start + 4] = bytes((*color, 255))
     elif opacity:
@@ -504,34 +507,153 @@ def memory_machine_caption(pixels):
         x += len(letter[0]) + 1
 
 
-def caption_edits(stream, offset, width, height, bounds, draw):
-    row_size = width * 4
+def caption_rows(text, glyphs=COMPACT_GLYPHS):
+    return tuple(".".join(row) for row in zip(*(glyphs[letter] for letter in text)))
+
+
+def print_caption(rows, left, top, paint):
+    for y, row in enumerate(rows, top):
+        for x, cell in enumerate(row, left):
+            if cell == "#":
+                paint(x, y)
+
+
+def inner_eye_caption(pixels):
+    dark, light = (50, 72, 71), (182, 209, 198)
+    masthead = {**COMPACT_GLYPHS, "І": ("#",) * 5, "В": ("###.", "#..#", "###.", "#..#", "###.")}
+    inside = caption_rows("ВНУТРІШНЄ", masthead)
+    eye = caption_rows("ОКО")
+    for left in (12, 65):
+        # The cover appears twice in the atlas. Keep its two-tone masthead.
+        split = left + 37
+        for y in range(57, 65):
+            for x in range(left, left + 50):
+                put_texture_pixel(pixels, x, y, dark if x < split else light)
+        print_caption(inside, left + 1, 59, lambda x, y: put_texture_pixel(pixels, x, y, light))
+        print_caption(eye, split + 1, 59, lambda x, y: put_texture_pixel(pixels, x, y, dark))
+
+
+DEEP_GLYPHS = {
+    "Г": ("#####", ".#..#", ".#...", ".#...", ".#...", ".#...", "###.."),
+    "Л": ("..###", "..#.#", "..#.#", "..#.#", ".#..#", "#...#", "##.##"),
+    "И": ("##.##", ".#..#", ".#.##", ".##.#", ".##.#", ".#..#", "##.##"),
+    "Б": ("#####", ".#...", ".#...", ".###.", ".#..#", ".#..#", "####."),
+    "Н": ("##.##", ".#..#", ".#..#", ".####", ".#..#", ".#..#", "##.##"),
+    "А": ("..#..", ".#.#.", ".#.#.", "#...#", "#####", "#...#", "##.##"),
+}
+
+
+def deep_caption(pixels):
+    paper, ink, edge = (173, 47, 43), (182, 209, 198), (207, 146, 106)
+    title = caption_rows("ГЛИБИНА", DEEP_GLYPHS)
+    rows = tuple(title[y * len(title) // 12] for y in range(12))
+
+    def paint(x, y):
+        r, g, b = texture_pixel(pixels, x, y)
+        # Let the horns interrupt the masthead below their tips.
+        if r >= 170 and g <= 84 and b >= 32:
+            put_texture_pixel(pixels, x, y, edge if (x * 13 + y * 7) % 23 == 0 else ink)
+        elif y < 62 and r < 90 and g < 60:
+            put_texture_pixel(pixels, x, y, ink, 104)
+
+    for left in (16, 69):
+        for y in range(59, 71):
+            for x in range(left, left + 43):
+                if texture_pixel(pixels, x, y) in (ink, edge):
+                    put_texture_pixel(pixels, x, y, paper)
+        print_caption(rows, left, 57, paint)
+
+
+def magazine_page_caption(pixels):
+    for y in range(70, 93):
+        for x in range(109, 112):
+            r, g, _ = texture_pixel(pixels, x, y)
+            if r > g * 1.3:
+                put_texture_pixel(pixels, x, y, (245, 238, 201))
+
+    letters = (
+        (COMPACT_GLYPHS["Г"], 70, (231, 117, 75)),
+        (COMPACT_GLYPHS["Р"], 76, (222, 89, 63)),
+        (COMPACT_GLYPHS["А"], 82, (198, 50, 36)),
+        ((".##.", "....", "#..#", "#.##", "##.#", "#..#"), 88, (142, 43, 23)),
+    )
+    for glyph, top, ink in letters:
+        print_caption(glyph, 109, top, lambda x, y: put_texture_pixel(pixels, x, y, ink))
+
+
+def atm_caption(pixels):
+    width = 256
+    ink = (245, 238, 201)
+    blues = ((51, 63, 110), (59, 73, 128), (68, 84, 147))
+    for y in range(78, 88):
+        for x in range(145, 174):
+            if texture_pixel(pixels, x, y, width) == ink:
+                put_texture_pixel(pixels, x, y, blues[(x * 7 + y * 11) % 3], width=width)
+
+    text = caption_rows("БАНКОМАТ")
+    rows = tuple(text[y * len(text) // 8] for y in range(8))
+    left = (142 + 179 - len(text[0])) // 2
+
+    def paint(x, y):
+        opacity = 220 if (x + y * 11) % 13 == 0 else 255
+        put_texture_pixel(pixels, x, y, ink, opacity, width=width)
+
+    print_caption(rows, left, 79, paint)
+
+
+def anatomy_caption(pixels, text, right, bottom):
+    width, height = 96, 128
+    ink, paper = (51, 46, 42), (79, 67, 55)
+    source = bytes(pixels)
+    for y in range(12, bottom):
+        for x in range(6, right):
+            if texture_pixel(source, x, y, width) == ink:
+                donor = texture_pixel(source, x, 11 if y < 15 else 17, width)
+                put_texture_pixel(pixels, x, y, donor if donor[1] >= 55 else paper, width=width)
+
+    with WindowsFont("Segoe UI", 9, 700) as font:
+        paint_line(pixels, width, height, text, 18, font, (45, 40, 33), left=7)
+
+
+def caption_edits(stream, offset, width, height, bounds, draw, *, channels=4):
+    row_size = width * channels
     source = stream[offset:offset + row_size * height]
     pixels = bytearray(b"".join(source[y * row_size:(y + 1) * row_size] for y in reversed(range(height))))
+    if channels == 3:
+        rgba = bytearray(width * height * 4)
+        for channel in range(3):
+            rgba[channel::4] = pixels[channel::3]
+        rgba[3::4] = b"\xff" * (width * height)
+        pixels = rgba
     draw(pixels)
     updated_bitmap = texture_mips(pixels, width, height)
+    if channels == 3:
+        rgb = bytearray(len(updated_bitmap) // 4 * 3)
+        for channel in range(3):
+            rgb[channel::3] = updated_bitmap[channel::4]
+        updated_bitmap = rgb
     left, top, right, bottom = bounds
     level = 0
     while True:
         for y in range(top, bottom):
-            row = level + (height - 1 - y) * width * 4
-            start = row + left * 4
-            stop = row + right * 4
+            row = level + (height - 1 - y) * width * channels
+            start = row + left * channels
+            stop = row + right * channels
             before = stream[offset + start:offset + stop]
             after = updated_bitmap[start:stop]
             if before != after:
                 # Skip unchanged pixels at both ends so the patch leaves nearby art in place.
-                while before[:4] == after[:4]:
-                    start += 4
-                    before, after = before[4:], after[4:]
-                while before[-4:] == after[-4:]:
-                    stop -= 4
-                    before, after = before[:-4], after[:-4]
+                while before[:channels] == after[:channels]:
+                    start += channels
+                    before, after = before[channels:], after[channels:]
+                while before[-channels:] == after[-channels:]:
+                    stop -= channels
+                    before, after = before[:-channels], after[:-channels]
                 yield offset + start, offset + stop, after
         if width == height == 1:
-            assert level + 4 == len(updated_bitmap)
+            assert level + channels == len(updated_bitmap)
             return
-        level += width * height * 4
+        level += width * height * channels
         width, height = max(1, width // 2), max(1, height // 2)
         left, top = left // 2, top // 2
         right, bottom = min(width, (right + 1) // 2), min(height, (bottom + 1) // 2)

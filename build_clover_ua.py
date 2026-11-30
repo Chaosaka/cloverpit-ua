@@ -11,7 +11,8 @@ import struct
 
 from clover_assets import Asset, Reader, apply_edits, asset_edits, blob, source_terms
 from clover_glyphs import (
-    CyrillicFont, caption_edits, dlc_caption, memory_card_caption,
+    CyrillicFont, anatomy_caption, atm_caption, caption_edits, deep_caption,
+    dlc_caption, inner_eye_caption, magazine_page_caption, memory_card_caption,
     memory_machine_caption, memory_pack_caption, plaque, warning_sign,
 )
 
@@ -33,11 +34,13 @@ PREVIOUS_SHA256 = {
         "c18a094aab95d51ba4663d13b023d989eae33fbe3a8a8c96838b92fd7f14a9ee",
         "03227e51564f3e12d8c2817f755b487f4886a17edd2b1fc494a4c92de28a6d65",
         "fd4ba33b15b9820d4cc617c4383600bf21251fcdca85aa7a1c2fd9a56b020837",
+        "b753ff8d700815c8cb01f2909d463f1f16100ebbe45a089dd5469533120adce7",
     ),
     "sharedassets2.assets.resS": (
         "cdcfc57d82b4da4216b2622128c2708902452a838dc40a42c45cdc9eff18fb32",
         "6fcb995bab2211f084e17a2cbd89520ad6aa38bfebf49f7fdea33ea32a285b09",
         "e9428b14d9f4061be67f6bed2580a5c7c46c76eb16aff6f2913b757e1f6f229d",
+        "9904da7f055515fd22118a722f660d26593c66377499082c63fef785f1ac55f0",
     ),
 }
 # The 128 × 128 texture variants share the same inscription on their backs.
@@ -217,6 +220,7 @@ def game_patches(data_root, ukrainian):
     for start, end, _ in pixels:
         assert not any(atlas[start:end]), f"Atlas cell occupied at {start:#x}"
     pixels.extend(caption_edits(atlas, MEMORY_PACK_TEXTURE_OFFSET, 128, 128, (10, 72, 46, 91), memory_pack_caption))
+    pixels.extend(caption_edits(atlas, 0x01F6DB10, 128, 128, (109, 70, 113, 94), magazine_page_caption))
     yield "sharedassets0.assets.resS", atlas, pixels
 
     sign_file = original_file(data_root, "sharedassets2.assets.resS")
@@ -233,6 +237,20 @@ def game_patches(data_root, ukrainian):
     texture_edits.extend(caption_edits(
         sign_file, MEMORY_MACHINE_TEXTURE_OFFSET, 128, 128, (101, 50, 107, 126), memory_machine_caption,
     ))
+    texture_edits.extend(caption_edits(sign_file, 0x0210BAA0, 128, 128, (12, 57, 115, 65), inner_eye_caption))
+    texture_edits.extend(caption_edits(sign_file, 0x03108290, 128, 128, (16, 57, 112, 71), deep_caption))
+    texture_edits.extend(caption_edits(
+        sign_file, 0x02161020, 96, 128, (6, 9, 43, 19),
+        lambda pixels: anatomy_caption(pixels, "Око", 43, 19),
+    ))
+    texture_edits.extend(caption_edits(
+        sign_file, 0x03CAA7C0, 96, 128, (6, 9, 92, 19),
+        lambda pixels: anatomy_caption(pixels, "Кісткова система", 92, 19),
+    ))
+    for offset in (0x03AF57A0, 0x0687A0C0, 0x0693C500):
+        texture_edits.extend(caption_edits(
+            sign_file, offset, 256, 256, (144, 78, 177, 88), atm_caption, channels=3,
+        ))
     yield "sharedassets2.assets.resS", sign_file, texture_edits
 
 
