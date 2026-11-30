@@ -339,6 +339,7 @@ namespace CloverPit.Ukrainian
             private readonly TMP_FontAsset font;
             private readonly Material material;
             private readonly Material localizedMaterial;
+            private readonly MenuShadow menuShadow;
 
             public TextStyle(TMP_Text label, TMP_FontAsset ukrainian)
             {
@@ -350,6 +351,7 @@ namespace CloverPit.Ukrainian
                     localizedMaterial = TMP_MaterialManager.GetFallbackMaterial(material, ukrainian.material);
                     TMP_MaterialManager.AddFallbackMaterialReference(localizedMaterial);
                     label.fontSharedMaterial = localizedMaterial;
+                    menuShadow = MenuShadow.Create(label, localizedMaterial);
                 }
             }
 
@@ -362,6 +364,8 @@ namespace CloverPit.Ukrainian
 
             public void Release()
             {
+                if (menuShadow != null)
+                    menuShadow.Dispose();
                 if (localizedMaterial)
                     TMP_MaterialManager.RemoveFallbackMaterialReference(localizedMaterial);
             }
