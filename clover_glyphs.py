@@ -166,7 +166,7 @@ def dlc_caption(pixels):
                     )
 
     lettering = bytearray(width * height * 4)
-    with WindowsFont("Segoe UI", 55) as font:
+    with WindowsFont("Bahnschrift SemiCondensed", 58, 700) as font:
         paint_line(lettering, width, height, "ВЖЕ У", 148, font, (255, 255, 255), left=201)
         paint_line(lettering, width, height, "ПРОДАЖУ!", 200, font, (255, 255, 255), left=201)
 
@@ -215,6 +215,7 @@ COMPACT_GLYPHS = {
     "С": (".##", "#..", "#..", "#..", ".##"),
     "Т": ("###", ".#.", ".#.", ".#.", ".#."),
     "У": ("#.#", "#.#", ".##", "..#", "##."),
+    "Ч": ("#.#", "#.#", ".##", "..#", "..#"),
     "Ш": ("#.#.#", "#.#.#", "#.#.#", "#.#.#", "#####"),
     "Я": (".##", "#.#", ".##", "#.#", "#.#"),
     "’": ("##", ".#", "#.", "..", ".."),
@@ -526,6 +527,35 @@ def anatomy_caption(pixels, text, right, bottom):
 
     with WindowsFont("Segoe UI", 9, 700) as font:
         paint_line(pixels, width, height, text, 18, font, (45, 40, 33), left=7)
+
+
+def calendar_caption(pixels):
+    width = 64
+    for y in range(16, 21):
+        for x in range(31, 45):
+            red, green, _ = texture_pixel(pixels, x, y, width)
+            if red - green > 45:
+                paper_row = 15 if (x + y) % 3 else 21
+                put_texture_pixel(pixels, x, y, texture_pixel(pixels, x, paper_row, width), width=width)
+
+    glyphs = dict(COMPACT_GLYPHS)
+    glyphs["С"] = (".###", "#...", "#...", "#...", ".###")
+    glyphs["Ч"] = ("#..#", "#..#", ".###", "...#", "...#")
+    print_caption(caption_rows("СІЧ", glyphs), 31, 16, lambda x, y:
+                  put_texture_pixel(pixels, x, y, (176 + (x + 2 * y) % 7 * 4, 30, 25), width=width))
+
+
+def cookie_caption(pixels):
+    width = 64
+    for y in range(46, 61):
+        paper = texture_pixel(pixels, 35, y, width)
+        for x in range(29, 34):
+            red, green, _ = texture_pixel(pixels, x, y, width)
+            if red < 188 or green < 160:
+                put_texture_pixel(pixels, x, y, paper, width=width)
+
+    print_caption(caption_rows("УДАЧА"), 0, 0, lambda x, y:
+                  put_texture_pixel(pixels, 33 - y, 43 + x, (37, 39, 25), width=width))
 
 
 def caption_edits(stream, offset, width, height, bounds, draw, *, channels=4):

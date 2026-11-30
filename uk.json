@@ -763,7 +763,7 @@
   "POWERUP_NAME_MONEY_BRIEF_CASE": "Загублений портфель",
   "POWERUP_DESCR_MONEY_BRIEF_CASE": "[K_CONSUMABLE].\nОдразу дає 30% від суми боргу ([DEBT_30%]€).",
   "POWERUP_NAME_CALENDAR": "Календар",
-  "POWERUP_DESCR_CALENDAR": "Після кожного строку сплати календар додає 1 до [K_S_MULT] за кожен пропущений у цьому строку раунд, плюс ще 1.\n(Зараз: [CALENDAR_BONUS])",
+  "POWERUP_DESCR_CALENDAR": "Наприкінці кожного строку сплати збільшує [K_S_MULT] на 1 і ще на 1 за кожен раунд, пропущений у цьому строку.\n(Зараз: [CALENDAR_BONUS])",
   "POWERUP_UNLOCK_MISSION_CALENDAR": "Для відкриття пропустіть 30 раундів. (Залишилося: [UNLCK_N_CALENDAR])",
   "POWERUP_DESCR_CROSS": "[K_USABLE] [CHARGE_BAR] :\nПеревертає хрест! Пасивно: [K_P_MULT] +[CROSS_MULT].\nКоли хрест стає прямо, пасивний бонус зростає на 1.\nПоки висить догори дриґом, +3% до шансу 666.\n\n[RBC_EXPLAIN]",
   "POWERUP_UNLOCK_MISSION_CROSS": "Для відкриття активуйте червону кнопку [RED_BUTTON_ICO] з ефектом 100 разів. (Залишилося: [UNLCK_N_CROSS])",

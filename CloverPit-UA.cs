@@ -13,12 +13,12 @@ using System.Windows.Forms;
 
 [assembly: AssemblyProduct("CloverPit — Українська локалізація")]
 [assembly: AssemblyTitle("CloverPit UA")]
-[assembly: AssemblyFileVersion("1.1.0.1")]
+[assembly: AssemblyFileVersion("1.1.0.2")]
 
 internal static class CloverPitUA
 {
     private const string Build = "22785177";
-    private const string Version = "v1.1.0-review2";
+    private const string Version = "v1.1.0-review3";
     private const string Backup = "CloverPit-UA-backup";
     private const int PatchFileCount = 12;
     private static readonly byte[] Missing = new byte[32];

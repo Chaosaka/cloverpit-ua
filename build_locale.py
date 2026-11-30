@@ -11,7 +11,7 @@ from pathlib import Path
 
 from clover_assets import Asset, Reader, apply_edits, source_terms
 from clover_glyphs import (
-    anatomy_caption, atm_caption, caption_edits, deep_caption, dlc_caption,
+    anatomy_caption, atm_caption, calendar_caption, caption_edits, cookie_caption, deep_caption, dlc_caption,
     inner_eye_caption, magazine_page_caption, memory_card_caption, memory_machine_caption,
     memory_pack_caption, plaque, warning_sign,
 )
@@ -120,6 +120,8 @@ def texture_changes(name, stream):
     yield 0x033B98D0, 0x033B98D0 + len(wall), wall
     yield 0x065FE080, 0x065FE080 + len(shop), shop
     yield from caption_edits(stream, 0x5F275F0, 512, 256, (200, 104, 485, 214), dlc_caption)
+    yield from caption_edits(stream, 0xC6B350, 64, 64, (30, 16, 45, 21), calendar_caption)
+    yield from caption_edits(stream, 0x5880490, 64, 64, (28, 42, 35, 63), cookie_caption)
     for offset in MEMORY_CARD_TEXTURE_OFFSETS:
         yield from caption_edits(stream, offset, 128, 128, (84, 54, 120, 73), memory_card_caption)
     yield from caption_edits(
@@ -174,7 +176,7 @@ def texture_payload(data_root):
                              offset, hashlib.sha256(stream[offset:offset + length]).digest(), runs))
         if pending:
             raise ValueError(f"Unmapped texture changes in {stream_name}")
-    if len(textures) != 41 or len({row[0] for row in textures}) != len(textures):
+    if len(textures) != 43 or len({row[0] for row in textures}) != len(textures):
         raise ValueError(f"Unexpected localized texture inventory ({len(textures)})")
     return textures
 

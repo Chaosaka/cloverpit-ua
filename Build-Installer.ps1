@@ -52,7 +52,7 @@ if ($LASTEXITCODE -ne 0) {
     throw 'Installer compilation failed.'
 }
 
-$archivePath = Join-Path $outputFolder 'CloverPit-UA-v1.1.0-review2-22785177.zip'
+$archivePath = Join-Path $outputFolder 'CloverPit-UA-v1.1.0-review3-22785177.zip'
 $files = @($exePath, $patchPath, (Join-Path $PSScriptRoot 'README.md'), (Join-Path $PSScriptRoot 'MANUAL.md'),
     (Join-Path $PSScriptRoot 'Prepare-Manual.py'))
 Compress-Archive -LiteralPath $files -DestinationPath $archivePath -Force

@@ -21,6 +21,12 @@ namespace CloverPit.Ukrainian
     {
         private const string LanguageName = "Ukrainian";
         private const string LanguageCode = "uk";
+        private const string DlcBanner = "RU_Unholy_Fusion_DLC_Available_now";
+        private const int NativeFontSize = 32;
+        private const int NativeGradientScale = 17;
+        private const int UkrainianFontSize = 72;
+        private const int UkrainianFontPadding =
+            (NativeGradientScale * UkrainianFontSize + NativeFontSize / 2) / NativeFontSize - 1;
         private const Translation.Language Ukrainian = Translation.Language.Ukraine;
         private static readonly FieldInfo LanguageOrder = typeof(Translation).GetField(
             "_languagesInOrder", BindingFlags.NonPublic | BindingFlags.Static);
@@ -140,6 +146,7 @@ namespace CloverPit.Ukrainian
                 refresh = true;
                 return;
             }
+            LocalizeMenuBanner();
             if (!refresh && Time.unscaledTime < nextScan)
                 return;
             refresh = false;
@@ -155,7 +162,7 @@ namespace CloverPit.Ukrainian
                 String.Equals(File.ReadAllText(config).Trim(), "original", StringComparison.OrdinalIgnoreCase);
             if (!originalStyle)
             {
-                selectedFont = LoadSystemFont("bahnschrift.ttf", 10 << 16, 72);
+                selectedFont = LoadSystemFont("bahnschrift.ttf", 10 << 16, UkrainianFontSize, UkrainianFontPadding, 2048);
                 if (selectedFont && selectedFont.faceInfo.styleName != "Bold SemiCondensed")
                 {
                     Destroy(selectedFont);
@@ -168,13 +175,30 @@ namespace CloverPit.Ukrainian
                 fallbackFont = LoadSystemFont("arial.ttf", 0, 48);
         }
 
-        private static TMP_FontAsset LoadSystemFont(string filename, int face, int size)
+        private static TMP_FontAsset LoadSystemFont(string filename, int face, int size, int padding = 6, int atlasSize = 1024)
         {
             string directory = Environment.GetFolderPath(Environment.SpecialFolder.Fonts);
             string path = Path.Combine(directory, filename);
             return File.Exists(path)
-                ? TMP_FontAsset.CreateFontAsset(path, face, size, 6, GlyphRenderMode.SDFAA, 1024, 1024)
+                ? TMP_FontAsset.CreateFontAsset(path, face, size, padding, GlyphRenderMode.SDFAA, atlasSize, atlasSize)
                 : null;
+        }
+
+        private void LocalizeMenuBanner()
+        {
+            MainMenuScript menu = MainMenuScript.instance;
+            if (!menu || !menu.adDLC_RawImage || menu.adDlcTextures == null)
+                return;
+            Texture source = menu.adDlcTextures.FirstOrDefault(texture => texture && texture.name == DlcBanner);
+            LocalizeImage(menu.adDLC_RawImage, GetLocalizedTexture(source));
+        }
+
+        private void LocalizeImage(RawImage image, Texture2D variant)
+        {
+            if (!variant || image.texture == variant)
+                return;
+            imageBindings[image] = image.texture;
+            image.texture = variant;
         }
 
         private void ApplyPresentation()
@@ -212,15 +236,13 @@ namespace CloverPit.Ukrainian
                 }
             }
             foreach (RawImage image in Resources.FindObjectsOfTypeAll<RawImage>())
-            {
-                Texture2D variant = GetLocalizedTexture(image.texture);
-                if (!variant)
-                    continue;
-                imageBindings[image] = image.texture;
-                image.texture = variant;
-            }
+                LocalizeImage(image, GetLocalizedTexture(image.texture));
+            var batteryLabels = new HashSet<TMP_Text>(Resources.FindObjectsOfTypeAll<PowerupScript>()
+                .Where(powerup => powerup.redButtonUiText)
+                .Select(powerup => (TMP_Text)powerup.redButtonUiText));
             foreach (TMP_Text label in Resources.FindObjectsOfTypeAll<TMP_Text>())
-                LocalizeLabel(label);
+                if (!batteryLabels.Contains(label))
+                    LocalizeLabel(label);
         }
 
         private Texture2D GetLocalizedTexture(Texture texture)
