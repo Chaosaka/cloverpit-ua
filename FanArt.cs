@@ -138,9 +138,16 @@ namespace CloverPit.Ukrainian
                     raccoin.sharedMaterial.mainTexture.name == "Texture_Raccoin")
                 {
                     AddDecal("Chaos sticker", room.transform, raccoin, chaos,
-                             new Vector3(1.98f, 5.03f, 6.947f), .74f);
-                    AddDecal("Khreshchatyk sign", room.transform, raccoin, sign,
-                             new Vector3(2.45f, 7.20f, 6.962f), 1.44f);
+                             new Vector3(1.98f, 5.03f, 6.947f), Quaternion.identity, .74f);
+                    MeshRenderer exitFrame = props.FirstOrDefault(prop => prop.name == "Mesh_DoorCerniera");
+                    if (exitFrame)
+                    {
+                        Bounds frame = exitFrame.bounds;
+                        var bottom = new Vector3(exitFrame.transform.position.x + .032f,
+                                                 frame.max.y + .17f, frame.center.z);
+                        AddDecal("Khreshchatyk sign", room.transform, raccoin, sign,
+                                 room.transform.InverseTransformPoint(bottom), Quaternion.Euler(0f, -90f, 0f), 1.44f);
+                    }
                 }
             }
             catch (Exception error)
@@ -251,13 +258,15 @@ namespace CloverPit.Ukrainian
             return texture;
         }
 
-        private void AddDecal(string name, Transform room, MeshRenderer reference, Texture2D artwork, Vector3 bottom, float width)
+        private void AddDecal(string name, Transform room, MeshRenderer reference, Texture2D artwork,
+                              Vector3 bottom, Quaternion rotation, float width)
         {
             var instance = new GameObject(name);
             decals.Add(instance);
             instance.layer = reference.gameObject.layer;
             instance.transform.SetParent(room, false);
             instance.transform.localPosition = bottom;
+            instance.transform.localRotation = rotation;
 
             float height = width * artwork.height / artwork.width;
             float half = width / 2f;
