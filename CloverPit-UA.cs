@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.Drawing;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
@@ -14,13 +13,15 @@ using System.Windows.Forms;
 
 [assembly: AssemblyProduct("CloverPit — Українська локалізація")]
 [assembly: AssemblyTitle("CloverPit UA")]
-[assembly: AssemblyFileVersion("1.0.7.0")]
+[assembly: AssemblyFileVersion("1.1.0.1")]
 
 internal static class CloverPitUA
 {
     private const string Build = "22785177";
-    private const string Version = "v1.0.7";
+    private const string Version = "v1.1.0-review2";
     private const string Backup = "CloverPit-UA-backup";
+    private const int PatchFileCount = 12;
+    private static readonly byte[] Missing = new byte[32];
 
     private sealed class Edit
     {
@@ -36,6 +37,8 @@ internal static class CloverPitUA
         public byte[] Ukrainian;
         public byte[][] Previous;
         public Edit[] Edits;
+
+        public bool IsAddition { get { return Original.SequenceEqual(Missing); } }
     }
 
     private sealed class Target
@@ -70,59 +73,9 @@ internal static class CloverPitUA
 
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
-        using (Form window = new Form())
-        {
-            window.Text = "CloverPit — українська локалізація " + Version;
-            window.ClientSize = new Size(600, 238);
-            window.StartPosition = FormStartPosition.CenterScreen;
-            window.FormBorderStyle = FormBorderStyle.FixedDialog;
-            window.MaximizeBox = false;
-            window.Font = new Font("Segoe UI", 10);
-
-            var heading = new Label { Text = "Українська для CloverPit", Font = new Font("Segoe UI", 16, FontStyle.Bold),
-                AutoSize = true, Location = new Point(20, 14) };
-            var summary = new Label { Text = "Steam, збірка " + Build + " · основна гра та Unholy Fusion",
-                AutoSize = true, Location = new Point(21, 50) };
-            var label = new Label { Text = "Папка гри", AutoSize = true, Location = new Point(20, 84) };
-            var path = new TextBox { Text = FindCloverPit(), Location = new Point(20, 110), Width = 464 };
-            var browse = new Button { Text = "Огляд…", Location = new Point(490, 108), Size = new Size(90, 31) };
-            var note = new Label { Text = "Закрийте гру перед встановленням або відновленням.",
-                AutoSize = true, Location = new Point(20, 148) };
-            var install = new Button { Text = "Встановити", Location = new Point(20, 180), Size = new Size(135, 36) };
-            var restore = new Button { Text = "Відновити оригінал", Location = new Point(163, 180), Size = new Size(177, 36) };
-            var status = new Button { Text = "Перевірити файли", Location = new Point(425, 180), Size = new Size(155, 36) };
-
-            browse.Click += delegate
-            {
-                using (var dialog = new FolderBrowserDialog { Description = "Виберіть папку з CloverPit.exe",
-                    SelectedPath = path.Text, ShowNewFolderButton = false })
-                    if (dialog.ShowDialog(window) == DialogResult.OK)
-                        path.Text = dialog.SelectedPath;
-            };
-            install.Click += delegate { Run(window, () => Change(path.Text, false)); };
-            restore.Click += delegate { Run(window, () => Change(path.Text, true)); };
-            status.Click += delegate { Run(window, () => Inspect(path.Text)); };
-            window.AcceptButton = install;
-            window.Controls.AddRange(new Control[] { heading, summary, label, path, browse, note, install, restore, status });
+        using (var window = new InstallerWindow(FindCloverPit(), folder => Change(folder, false)))
             Application.Run(window);
-        }
         return 0;
-    }
-
-    private static void Run(Form window, Func<string> command)
-    {
-        try
-        {
-            window.UseWaitCursor = true;
-            string message = command();
-            window.UseWaitCursor = false;
-            MessageBox.Show(window, message, "CloverPit UA", MessageBoxButtons.OK, MessageBoxIcon.Information);
-        }
-        catch (Exception error)
-        {
-            window.UseWaitCursor = false;
-            MessageBox.Show(window, error.Message, "CloverPit UA", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-        }
     }
 
     private static ICollection<Patch> ReadPatches()
@@ -131,10 +84,10 @@ internal static class CloverPitUA
         using (var gzip = new GZipStream(resource, CompressionMode.Decompress))
         using (var reader = new BinaryReader(gzip, Encoding.UTF8))
         {
-            if (Encoding.ASCII.GetString(reader.ReadBytes(4)) != "CLU3" || reader.ReadInt32() != 5)
+            if (Encoding.ASCII.GetString(reader.ReadBytes(4)) != "CLU4" || reader.ReadInt32() != PatchFileCount)
                 throw new InvalidDataException("Пакет локалізації пошкоджений.");
             var patches = new List<Patch>();
-            for (int i = 0; i < 5; i++)
+            for (int i = 0; i < PatchFileCount; i++)
             {
                 var patch = new Patch {
                     RelativePath = reader.ReadString(),
@@ -251,9 +204,9 @@ internal static class CloverPitUA
             string filename = Path.GetFullPath(Path.Combine(data, patch.RelativePath.Replace('/', Path.DirectorySeparatorChar)));
             if (!filename.StartsWith(data, StringComparison.OrdinalIgnoreCase))
                 throw new InvalidDataException("Неприпустимий шлях у пакеті локалізації.");
-            if (!File.Exists(filename))
+            if (!File.Exists(filename) && !patch.IsAddition)
                 throw new FileNotFoundException("У папці гри бракує файла " + patch.RelativePath + ".");
-            var target = new Target { Path = filename, Patch = patch, InitialHash = HashFile(filename) };
+            var target = new Target { Path = filename, Patch = patch, InitialHash = HashOrMissing(filename) };
             if (!target.IsCurrent && !target.IsOriginal && !patch.Previous.Any(hash => target.InitialHash.SequenceEqual(hash)))
                 throw new InvalidDataException("Версія файла " + patch.RelativePath +
                     " не відповідає збірці Steam " + Build + ". Перевірку перервано до заміни файлів. Можлива інша версія гри або встановлений мод.");
@@ -304,6 +257,15 @@ internal static class CloverPitUA
             for (int i = 0; i < targets.Count; i++)
             {
                 Target target = targets[i];
+                if (target.Patch.IsAddition)
+                {
+                    if (!restore)
+                    {
+                        BuildFile(target.Patch, null, staged[i]);
+                        VerifyStaged(staged[i], target.Patch.Ukrainian, target.Patch.RelativePath);
+                    }
+                    continue;
+                }
                 string backupFile = Path.Combine(backupRoot, target.Patch.RelativePath);
                 if (target.IsOriginal && !File.Exists(backupFile))
                 {
@@ -322,17 +284,22 @@ internal static class CloverPitUA
                 else
                     BuildFile(target.Patch, backupFile, staged[i]);
 
-                if (!HashFile(staged[i]).SequenceEqual(restore ? target.Patch.Original : target.Patch.Ukrainian))
-                    throw new InvalidDataException("Контрольна сума не збіглася для " + target.Patch.RelativePath + ".");
+                VerifyStaged(staged[i], restore ? target.Patch.Original : target.Patch.Ukrainian,
+                             target.Patch.RelativePath);
             }
 
             for (int i = 0; i < targets.Count; i++)
             {
                 EnsureGameClosed();
                 Target target = targets[i];
-                if (!HashFile(target.Path).SequenceEqual(target.InitialHash))
+                if (!HashOrMissing(target.Path).SequenceEqual(target.InitialHash))
                     throw new IOException("Файл " + target.Patch.RelativePath + " змінився під час роботи.");
-                File.Replace(staged[i], target.Path, prior[i], true);
+                if (target.Patch.IsAddition && restore)
+                    File.Move(target.Path, prior[i]);
+                else if (target.Patch.IsAddition && target.IsOriginal)
+                    File.Move(staged[i], target.Path);
+                else
+                    File.Replace(staged[i], target.Path, prior[i], true);
                 committed.Add(i);
             }
         }
@@ -340,7 +307,16 @@ internal static class CloverPitUA
         {
             foreach (int index in Enumerable.Reverse(committed))
             {
-                try { File.Replace(prior[index], targets[index].Path, null, true); }
+                try
+                {
+                    Target target = targets[index];
+                    if (target.Patch.IsAddition && restore)
+                        File.Move(prior[index], target.Path);
+                    else if (target.Patch.IsAddition && target.IsOriginal)
+                        File.Delete(target.Path);
+                    else
+                        File.Replace(prior[index], target.Path, null, true);
+                }
                 catch (IOException) { preserveStage = true; }
                 catch (UnauthorizedAccessException) { preserveStage = true; }
             }
@@ -359,10 +335,16 @@ internal static class CloverPitUA
         }
     }
 
+    private static void VerifyStaged(string path, byte[] expected, string relativePath)
+    {
+        if (!HashFile(path).SequenceEqual(expected))
+            throw new InvalidDataException("Контрольна сума не збігається для " + relativePath + ".");
+    }
+
     private static void BuildFile(Patch patch, string source, string filename)
     {
         var buffer = new byte[128 * 1024];
-        using (var input = File.OpenRead(source))
+        using (Stream input = source == null ? (Stream)new MemoryStream() : File.OpenRead(source))
         using (var output = new FileStream(filename, FileMode.CreateNew, FileAccess.Write, FileShare.None))
         {
             foreach (Edit edit in patch.Edits)
@@ -395,6 +377,11 @@ internal static class CloverPitUA
         using (var sha = SHA256.Create())
         using (var stream = File.OpenRead(path))
             return sha.ComputeHash(stream);
+    }
+
+    private static byte[] HashOrMissing(string path)
+    {
+        return File.Exists(path) ? HashFile(path) : Missing;
     }
 
     private static void EnsureGameClosed()

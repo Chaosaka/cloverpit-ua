@@ -16,8 +16,29 @@ if (-not (Test-Path -LiteralPath $frameworkCompiler -PathType Leaf)) {
     throw 'The 64-bit .NET Framework C# compiler was not found.'
 }
 
-$patchPath = Join-Path $outputFolder 'clover-ua.patch.gz'
-& $pythonPath (Join-Path $PSScriptRoot 'build_clover_ua.py') --game $gameFolder --output $patchPath
+$localePath = Join-Path $outputFolder 'locale.gz'
+$builder = Join-Path $PSScriptRoot 'build_locale.py'
+& $pythonPath $builder --game $gameFolder --output $localePath --locale
+if ($LASTEXITCODE -ne 0) {
+    throw 'Locale payload build failed.'
+}
+
+$managed = Join-Path $gameFolder 'CloverPit_Data\Managed'
+$modulePath = Join-Path $outputFolder 'CloverPit.Ukrainian.dll'
+$moduleReferences = @('mscorlib', 'netstandard', 'System', 'System.Core', 'Assembly-CSharp',
+    'Unity.TextMeshPro', 'UnityEngine.CoreModule', 'UnityEngine.TextCoreFontEngineModule',
+    'UnityEngine.TextCoreTextEngineModule', 'UnityEngine.TextRenderingModule', 'UnityEngine.UI',
+    'UnityEngine.UIModule')
+$moduleOptions = @('/nologo', '/noconfig', '/nostdlib', '/optimize+', '/target:library', '/codepage:65001',
+    "/resource:$localePath,locale.gz", "/out:$modulePath")
+$moduleOptions += $moduleReferences | ForEach-Object { "/reference:$(Join-Path $managed "$_.dll")" }
+& $frameworkCompiler @moduleOptions (Join-Path $PSScriptRoot 'Locale.cs')
+if ($LASTEXITCODE -ne 0) {
+    throw 'Unity module compilation failed.'
+}
+
+$patchPath = Join-Path $outputFolder 'CloverPit-UA.patch.gz'
+& $pythonPath $builder --game $gameFolder --output $patchPath --module $modulePath
 if ($LASTEXITCODE -ne 0) {
     throw 'Localization patch build failed.'
 }
@@ -26,11 +47,13 @@ $exePath = Join-Path $outputFolder 'CloverPit-UA.exe'
 $compilerOptions = @('/nologo', '/optimize+', '/target:winexe', '/platform:anycpu', '/codepage:65001',
     '/reference:System.Windows.Forms.dll', '/reference:System.Drawing.dll',
     "/resource:$patchPath,clover-ua.patch.gz", "/out:$exePath")
-& $frameworkCompiler @compilerOptions (Join-Path $PSScriptRoot 'CloverPit-UA.cs')
+& $frameworkCompiler @compilerOptions (Join-Path $PSScriptRoot 'CloverPit-UA.cs') (Join-Path $PSScriptRoot 'InstallerWindow.cs')
 if ($LASTEXITCODE -ne 0) {
     throw 'Installer compilation failed.'
 }
 
-$archivePath = Join-Path $outputFolder 'CloverPit-UA-v1.0.7-22785177.zip'
-Compress-Archive -LiteralPath $exePath, (Join-Path $PSScriptRoot 'README.md') -DestinationPath $archivePath -Force
+$archivePath = Join-Path $outputFolder 'CloverPit-UA-v1.1.0-review2-22785177.zip'
+$files = @($exePath, $patchPath, (Join-Path $PSScriptRoot 'README.md'), (Join-Path $PSScriptRoot 'MANUAL.md'),
+    (Join-Path $PSScriptRoot 'Prepare-Manual.py'))
+Compress-Archive -LiteralPath $files -DestinationPath $archivePath -Force
 Get-Item -LiteralPath $archivePath

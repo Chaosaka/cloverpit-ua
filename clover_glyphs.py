@@ -6,9 +6,6 @@ import math
 import random
 import struct
 
-from clover_assets import Reader, blob
-
-
 class Fixed(ctypes.Structure):
     _fields_ = [("fraction", win.WORD), ("value", ctypes.c_short)]
 
@@ -85,100 +82,6 @@ class WindowsFont:
         stride = (metrics.width + 3) // 4 * 4
         coverage = tuple(tuple(bitmap[y * stride:y * stride + metrics.width]) for y in range(metrics.height))
         return Letter(metrics.width, metrics.height, metrics.origin.x, metrics.origin.y, metrics.advance, coverage)
-
-
-def field_for_glyph(letter, padding):
-    width = letter.width + padding * 2
-    height = letter.height + padding * 2
-    outline = set()
-    for y, row in enumerate(reversed(letter.coverage)):
-        for x, alpha in enumerate(row):
-            if alpha >= 32:
-                outline.add((x + padding, y + padding))
-    assert outline
-    ends = {(x, y) for x in range(width) for y in range(height)} - outline
-    rows = []
-    for y in range(height):
-        row = []
-        for x in range(width):
-            filled = (x, y) in outline
-            targets = ends if filled else outline
-            dist = math.sqrt(min((x - qx) ** 2 + (y - qy) ** 2 for qx, qy in targets)) - 0.5
-            if not filled:
-                dist = -dist
-            row.append(max(0, min(255, round(128 + dist * 128 / padding))))
-        rows.append(bytes(row))
-    return rows
-
-
-class CyrillicFont:
-    glyph_table = 0x1f128
-    character_table = 0x21110
-
-    def __init__(self, data):
-        self.data = data
-        glyphs = Reader(data, self.glyph_table)
-        self.glyph_total = glyphs.i32()
-        self.glyphs = [glyphs.read("I5f4if2I") for _ in range(self.glyph_total)]
-        assert glyphs.pos == self.character_table
-        chars = Reader(data, self.character_table)
-        self.character_total = chars.i32()
-        self.characters = {}
-        for _ in range(self.character_total):
-            element_type, code, glyph_id, scale = chars.read("IIIf")
-            assert element_type == 1 and scale == 1.0
-            self.characters[chr(code)] = glyph_id
-        self.character_end = chars.pos
-        assert chars.read("iiq") == (1, 0, 39)
-        assert max(glyph[6] + glyph[8] for glyph in self.glyphs) < 2005
-
-    def add(self, needed):
-        glyph_data = []
-        character_data = []
-        pixels = []
-        padding = 4
-        column = 2006
-        cursor = 104
-        size = 2048
-        first_id = max(glyph[0] for glyph in self.glyphs) + 1
-        atlas_offset = 0x400000
-        aliases = {"І": "I", "і": "i"}
-        with WindowsFont("Arial", 32) as font:
-            for char in sorted(set(needed) - self.characters.keys()):
-                if char in aliases:
-                    glyph_id = self.characters[aliases[char]]
-                else:
-                    letter = font.rasterize(char)
-                    glyph_id = first_id + len(glyph_data)
-                    assert column + letter.width + padding * 2 <= size
-                    assert cursor + letter.height + padding * 2 <= size
-                    glyph_data.append(struct.pack(
-                        "<I5f4if2I", glyph_id, letter.width, letter.height,
-                        letter.left, letter.top, letter.advance,
-                        column + padding, cursor + padding, letter.width, letter.height,
-                        1.0, 0, 0,
-                    ))
-                    for dy, raw in enumerate(field_for_glyph(letter, padding)):
-                        start = atlas_offset + (cursor + dy) * size + column
-                        pixels.append((start, start + len(raw), raw))
-                    cursor += letter.height + 2 * padding + 2
-                character_data.append(struct.pack("<IIIf", 1, ord(char), glyph_id, 1.0))
-
-        sample = Reader(self.data, 0x12c)
-        sample.blob()
-        corpus = "".join(sorted(set(needed) | {
-            c for c in self.characters if not ("\u0400" <= c <= "\u045f")
-        }))
-        changes = [
-            (0x12c, sample.pos, blob(corpus)),
-            (self.glyph_table, self.glyph_table + 4, struct.pack("<i", self.glyph_total + len(glyph_data))),
-            (self.character_table, self.character_table,
-             b"".join(glyph_data)),
-            (self.character_table, self.character_table + 4,
-             struct.pack("<i", self.character_total + len(character_data))),
-            (self.character_end, self.character_end, b"".join(character_data)),
-        ]
-        return changes, pixels
 
 
 def paint_line(pixels, width, height, text, baseline, font, color, jitter=None, left=None):
@@ -348,7 +251,6 @@ def softened_ink_mask(glyph):
     inset_y = height * (1 - scale) / 2
     coverage = [[0.0] * width for _ in range(height)]
 
-    # Rasterize the smaller outline by the area it covers in each original texel.
     for y, row in enumerate(glyph):
         for x, cell in enumerate(row):
             if cell != "#":
@@ -454,10 +356,8 @@ def memory_pack_caption(pixels):
                 put_texture_pixel(pixels, x, y, paper)
 
     def paint(x, y, color, opacity=255):
-        # The original UVs mirror the printed side of the pack.
         put_texture_pixel(pixels, 52 - x, y, color, opacity)
 
-    # Lighten the paper grain where it crosses the K, O and B strokes.
     for left, top, right, bottom in ((34, 75, 40, 82), (15, 83, 19, 89), (37, 82, 42, 89)):
         for y in range(top, bottom):
             for x in range(left, right):
@@ -468,8 +368,8 @@ def memory_pack_caption(pixels):
                     paint(x, y, tape, 165 if x == 41 else 230)
 
     pack_glyphs = {
-        (76, 6): ("#..#", "#.#.", "##..", "#.#.", "#..#"),  # К
-        (83, 2): ("###", "#.#", "#.#", "#.#", "###"),       # О
+        (76, 6): ("#..#", "#.#.", "##..", "#.#.", "#..#"),
+        (83, 2): ("###", "#.#", "#.#", "#.#", "###"),
     }
     brown, burgundy = (56, 33, 21), (115, 39, 39)
     for text, y, first_x in (("ПАКУНОК", 76, 9), ("СПОГАДІВ", 83, 8)):
@@ -524,7 +424,6 @@ def inner_eye_caption(pixels):
     inside = caption_rows("ВНУТРІШНЄ", masthead)
     eye = caption_rows("ОКО")
     for left in (12, 65):
-        # The cover appears twice in the atlas. Keep its two-tone masthead.
         split = left + 37
         for y in range(57, 65):
             for x in range(left, left + 50):
@@ -547,12 +446,12 @@ def deep_caption(pixels):
     paper, ink, edge = (173, 47, 43), (182, 209, 198), (207, 146, 106)
     title = caption_rows("ГЛИБИНА", DEEP_GLYPHS)
     rows = tuple(title[y * len(title) // 12] for y in range(12))
-    subtitle = caption_rows("МИ ПАДАЄМО")
     old_subtitle_ink = {(25, 11, 10), (45, 29, 33), (85, 28, 34), (113, 27, 34)}
+    subject = caption_rows("МИ")
+    fall = caption_rows("ПАДАЄМО")
 
     def paint(x, y):
         r, g, b = texture_pixel(pixels, x, y)
-        # Let the horns interrupt the masthead below their tips.
         if r >= 170 and g <= 84 and b >= 32:
             put_texture_pixel(pixels, x, y, edge if (x * 13 + y * 7) % 23 == 0 else ink)
         elif y < 62 and r < 90 and g < 60:
@@ -569,13 +468,13 @@ def deep_caption(pixels):
                     put_texture_pixel(pixels, x, y, paper)
         print_caption(rows, left, 57, paint)
 
-        # Remove the exposed English strokes at the sides of the illustration.
         for y in range(73, 78):
             for start, stop in ((left, left + (10 if y == 77 else 9)), (left + 28, left + 43)):
                 for x in range(start, stop):
                     if texture_pixel(pixels, x, y) in old_subtitle_ink:
                         put_texture_pixel(pixels, x, y, paper)
-        print_caption(subtitle, left, 73, paint_subtitle)
+        print_caption(subject, left, 73, paint_subtitle)
+        print_caption(fall, 0, 0, lambda x, y: paint_subtitle(left + 41 - y, 75 + x))
 
 
 def magazine_page_caption(pixels):
@@ -656,7 +555,6 @@ def caption_edits(stream, offset, width, height, bounds, draw, *, channels=4):
             before = stream[offset + start:offset + stop]
             after = updated_bitmap[start:stop]
             if before != after:
-                # Skip unchanged pixels at both ends so the patch leaves nearby art in place.
                 while before[:channels] == after[:channels]:
                     start += channels
                     before, after = before[channels:], after[channels:]
