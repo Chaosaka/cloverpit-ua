@@ -14,11 +14,12 @@ using System.Windows.Forms;
 
 [assembly: AssemblyProduct("CloverPit — Українська локалізація")]
 [assembly: AssemblyTitle("CloverPit UA")]
-[assembly: AssemblyFileVersion("1.0.1.0")]
+[assembly: AssemblyFileVersion("1.0.5.0")]
 
 internal static class CloverPitUA
 {
     private const string Build = "22785177";
+    private const string Version = "v1.0.5";
     private const string Backup = "CloverPit-UA-backup";
 
     private sealed class Edit
@@ -33,6 +34,7 @@ internal static class CloverPitUA
         public string RelativePath;
         public byte[] Original;
         public byte[] Ukrainian;
+        public byte[][] Previous;
         public Edit[] Edits;
     }
 
@@ -40,7 +42,10 @@ internal static class CloverPitUA
     {
         public Patch Patch;
         public string Path;
-        public bool Installed;
+        public byte[] InitialHash;
+
+        public bool IsCurrent { get { return InitialHash.SequenceEqual(Patch.Ukrainian); } }
+        public bool IsOriginal { get { return InitialHash.SequenceEqual(Patch.Original); } }
     }
 
     [STAThread]
@@ -67,7 +72,7 @@ internal static class CloverPitUA
         Application.SetCompatibleTextRenderingDefault(false);
         using (Form window = new Form())
         {
-            window.Text = "CloverPit — українська локалізація";
+            window.Text = "CloverPit — українська локалізація " + Version;
             window.ClientSize = new Size(600, 238);
             window.StartPosition = FormStartPosition.CenterScreen;
             window.FormBorderStyle = FormBorderStyle.FixedDialog;
@@ -126,7 +131,7 @@ internal static class CloverPitUA
         using (var gzip = new GZipStream(resource, CompressionMode.Decompress))
         using (var reader = new BinaryReader(gzip, Encoding.UTF8))
         {
-            if (Encoding.ASCII.GetString(reader.ReadBytes(4)) != "CLUA" || reader.ReadInt32() != 5)
+            if (Encoding.ASCII.GetString(reader.ReadBytes(4)) != "CLU3" || reader.ReadInt32() != 5)
                 throw new InvalidDataException("Пакет локалізації пошкоджений.");
             var patches = new List<Patch>();
             for (int i = 0; i < 5; i++)
@@ -135,8 +140,11 @@ internal static class CloverPitUA
                     RelativePath = reader.ReadString(),
                     Original = reader.ReadBytes(32),
                     Ukrainian = reader.ReadBytes(32),
-                    Edits = new Edit[reader.ReadInt32()]
+                    Previous = new byte[reader.ReadByte()][]
                 };
+                for (int version = 0; version < patch.Previous.Length; version++)
+                    patch.Previous[version] = reader.ReadBytes(32);
+                patch.Edits = new Edit[reader.ReadInt32()];
                 for (int j = 0; j < patch.Edits.Length; j++)
                 {
                     long offset = reader.ReadInt64();
@@ -245,12 +253,11 @@ internal static class CloverPitUA
                 throw new InvalidDataException("Неприпустимий шлях у пакеті локалізації.");
             if (!File.Exists(filename))
                 throw new FileNotFoundException("У папці гри бракує файла " + patch.RelativePath + ".");
-            byte[] hash = HashFile(filename);
-            bool installed = hash.SequenceEqual(patch.Ukrainian);
-            if (!installed && !hash.SequenceEqual(patch.Original))
+            var target = new Target { Path = filename, Patch = patch, InitialHash = HashFile(filename) };
+            if (!target.IsCurrent && !target.IsOriginal && !patch.Previous.Any(hash => target.InitialHash.SequenceEqual(hash)))
                 throw new InvalidDataException("Версія файла " + patch.RelativePath +
                     " не відповідає збірці Steam " + Build + ". Перевірку перервано до заміни файлів. Можлива інша версія гри або встановлений мод.");
-            files.Add(new Target { Path = filename, Patch = patch, Installed = installed });
+            files.Add(target);
         }
         return files;
     }
@@ -258,12 +265,11 @@ internal static class CloverPitUA
     private static string Inspect(string folder)
     {
         List<Target> files = GetTargets(GameRoot(folder));
-        int installed = files.Count(target => target.Installed);
-        if (installed == files.Count)
-            return "Українізатор встановлено. У грі виберіть «Українська».";
-        if (installed == 0)
+        if (files.All(target => target.IsCurrent))
+            return "Українізатор " + Version + " встановлено. У грі виберіть «Українська».";
+        if (files.All(target => target.IsOriginal))
             return "Оригінальні файли збірки " + Build + " пройшли перевірку. Можна встановлювати.";
-        return "Частину файлів уже українізовано. Повторне встановлення відновить повний комплект.";
+        return "Знайдено попередню або частково встановлену локалізацію. Натисніть «Встановити», щоб оновити до " + Version + ".";
     }
 
     private static string Change(string folder, bool restore)
@@ -275,7 +281,7 @@ internal static class CloverPitUA
         using (var guard = new FileStream(lockFile, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None,
                                           4096, FileOptions.DeleteOnClose))
         {
-            List<Target> selected = GetTargets(root).Where(target => target.Installed == restore).ToList();
+            List<Target> selected = GetTargets(root).Where(target => !(restore ? target.IsOriginal : target.IsCurrent)).ToList();
             if (selected.Count == 0)
                 return restore ? "Гра вже використовує оригінальні файли." : "Українізатор уже встановлено. У грі виберіть «Українська».";
             StageAndCommit(root, backupRoot, selected, restore);
@@ -299,28 +305,22 @@ internal static class CloverPitUA
             {
                 Target target = targets[i];
                 string backupFile = Path.Combine(backupRoot, target.Patch.RelativePath);
+                if (target.IsOriginal && !File.Exists(backupFile))
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(backupFile));
+                    string copy = Path.Combine(work, i + ".backup");
+                    File.Copy(target.Path, copy);
+                    if (!HashFile(copy).SequenceEqual(target.Patch.Original))
+                        throw new InvalidDataException("Оригінальний файл змінився під час резервного копіювання.");
+                    File.Move(copy, backupFile);
+                }
+                if (!File.Exists(backupFile) || !HashFile(backupFile).SequenceEqual(target.Patch.Original))
+                    throw new InvalidDataException("Потрібна справна резервна копія " + target.Patch.RelativePath +
+                        ". Оригінал можна відновити перевіркою цілісності файлів у Steam.");
                 if (restore)
-                {
-                    if (!File.Exists(backupFile) || !HashFile(backupFile).SequenceEqual(target.Patch.Original))
-                        throw new InvalidDataException("Немає справної резервної копії " + target.Patch.RelativePath +
-                            ". Оригінал можна відновити перевіркою цілісності файлів у Steam.");
                     File.Copy(backupFile, staged[i]);
-                }
                 else
-                {
-                    BuildFile(target, staged[i]);
-                    if (!File.Exists(backupFile))
-                    {
-                        Directory.CreateDirectory(Path.GetDirectoryName(backupFile));
-                        string copy = Path.Combine(work, i + ".backup");
-                        File.Copy(target.Path, copy);
-                        if (!HashFile(copy).SequenceEqual(target.Patch.Original))
-                            throw new InvalidDataException("Оригінальний файл змінився під час резервного копіювання.");
-                        File.Move(copy, backupFile);
-                    }
-                    else if (!HashFile(backupFile).SequenceEqual(target.Patch.Original))
-                        throw new InvalidDataException("Резервна копія " + target.Patch.RelativePath + " має іншу версію.");
-                }
+                    BuildFile(target.Patch, backupFile, staged[i]);
 
                 if (!HashFile(staged[i]).SequenceEqual(restore ? target.Patch.Original : target.Patch.Ukrainian))
                     throw new InvalidDataException("Контрольна сума не збіглася для " + target.Patch.RelativePath + ".");
@@ -330,7 +330,7 @@ internal static class CloverPitUA
             {
                 EnsureGameClosed();
                 Target target = targets[i];
-                if (!HashFile(target.Path).SequenceEqual(restore ? target.Patch.Ukrainian : target.Patch.Original))
+                if (!HashFile(target.Path).SequenceEqual(target.InitialHash))
                     throw new IOException("Файл " + target.Patch.RelativePath + " змінився під час роботи.");
                 File.Replace(staged[i], target.Path, prior[i], true);
                 committed.Add(i);
@@ -359,16 +359,16 @@ internal static class CloverPitUA
         }
     }
 
-    private static void BuildFile(Target target, string filename)
+    private static void BuildFile(Patch patch, string source, string filename)
     {
         var buffer = new byte[128 * 1024];
-        using (var input = File.OpenRead(target.Path))
+        using (var input = File.OpenRead(source))
         using (var output = new FileStream(filename, FileMode.CreateNew, FileAccess.Write, FileShare.None))
         {
-            foreach (Edit edit in target.Patch.Edits)
+            foreach (Edit edit in patch.Edits)
             {
                 if (edit.Offset < input.Position || edit.Remove < 0 || edit.Offset + edit.Remove > input.Length)
-                    throw new InvalidDataException("Пошкоджені дані заміни для " + target.Patch.RelativePath + ".");
+                    throw new InvalidDataException("Пошкоджені дані заміни для " + patch.RelativePath + ".");
                 CopyBytes(input, output, edit.Offset - input.Position, buffer);
                 output.Write(edit.Insert, 0, edit.Insert.Length);
                 input.Position += edit.Remove;

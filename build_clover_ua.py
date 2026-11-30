@@ -10,7 +10,10 @@ import re
 import struct
 
 from clover_assets import Asset, Reader, apply_edits, asset_edits, blob, source_terms
-from clover_glyphs import CyrillicFont, plaque, warning_sign
+from clover_glyphs import (
+    CyrillicFont, caption_edits, dlc_caption, memory_card_caption,
+    memory_machine_caption, memory_pack_caption, plaque, warning_sign,
+)
 
 
 EN = 1
@@ -25,16 +28,39 @@ BASE_SHA256 = {
 }
 
 ROOT = Path(__file__).resolve().parent
+PREVIOUS_SHA256 = {
+    "sharedassets0.assets.resS": (
+        "c18a094aab95d51ba4663d13b023d989eae33fbe3a8a8c96838b92fd7f14a9ee",
+        "03227e51564f3e12d8c2817f755b487f4886a17edd2b1fc494a4c92de28a6d65",
+        "fd4ba33b15b9820d4cc617c4383600bf21251fcdca85aa7a1c2fd9a56b020837",
+    ),
+    "sharedassets2.assets.resS": (
+        "cdcfc57d82b4da4216b2622128c2708902452a838dc40a42c45cdc9eff18fb32",
+        "6fcb995bab2211f084e17a2cbd89520ad6aa38bfebf49f7fdea33ea32a285b09",
+        "e9428b14d9f4061be67f6bed2580a5c7c46c76eb16aff6f2913b757e1f6f229d",
+    ),
+}
+# The 128 × 128 texture variants share the same inscription on their backs.
+MEMORY_CARD_TEXTURE_OFFSETS = (
+    0x457720, 0x4821E0, 0x9882A0, 0x9B3D60, 0xC788B0, 0x1E72EF0, 0x1F1E4D0,
+    0x253C610, 0x2670100, 0x2685660, 0x2A29C00, 0x2C01180, 0x2C56720, 0x3174D90,
+    0x33A4370, 0x34418F0, 0x3456E50, 0x3723C50, 0x46B3D70, 0x474A2F0, 0x51A28E0,
+    0x5377420, 0x5593EF0, 0x586AF30, 0x588AF50, 0x61CEBB0, 0x63E1180, 0x662F600,
+)
+MEMORY_PACK_TEXTURE_OFFSET = 0x3F91A50
+MEMORY_MACHINE_TEXTURE_OFFSET = 0x15ED900
 TOKENS = re.compile(r"\[[^\]\n]+\]|<[^>\n]+>")
 CELL = re.compile(rb'(?:"(?:[^"]|"")*"|[^,"\r\n]*)(?=,|\r\n|\n|\Z)')
 
 
 def original_file(data_root, name):
-    path = data_root / name
-    content = path.read_bytes()
-    if hashlib.sha256(content).hexdigest() != BASE_SHA256[name]:
-        raise ValueError(f"{name}: expected original CloverPit Steam build {BUILD}")
-    return content
+    for root in (data_root, data_root.parent / "CloverPit-UA-backup"):
+        path = root / name
+        if path.is_file():
+            content = path.read_bytes()
+            if hashlib.sha256(content).hexdigest() == BASE_SHA256[name]:
+                return content
+    raise ValueError(f"{name}: expected original CloverPit Steam build {BUILD} files or backups")
 
 
 def text_changes():
@@ -190,16 +216,24 @@ def game_patches(data_root, ukrainian):
     atlas = original_file(data_root, "sharedassets0.assets.resS")
     for start, end, _ in pixels:
         assert not any(atlas[start:end]), f"Atlas cell occupied at {start:#x}"
+    pixels.extend(caption_edits(atlas, MEMORY_PACK_TEXTURE_OFFSET, 128, 128, (10, 72, 46, 91), memory_pack_caption))
     yield "sharedassets0.assets.resS", atlas, pixels
 
     sign_file = original_file(data_root, "sharedassets2.assets.resS")
     wall = warning_sign()
     shop = plaque()
     assert len(wall) == 0x7ffc and len(shop) == 0x4000
-    yield "sharedassets2.assets.resS", sign_file, [
+    texture_edits = [
         (0x033b98d0, 0x033b98d0 + len(wall), wall),
         (0x065fe080, 0x065fe080 + len(shop), shop),
     ]
+    texture_edits.extend(caption_edits(sign_file, 0x5F275F0, 512, 256, (200, 104, 485, 214), dlc_caption))
+    for offset in MEMORY_CARD_TEXTURE_OFFSETS:
+        texture_edits.extend(caption_edits(sign_file, offset, 128, 128, (84, 54, 120, 73), memory_card_caption))
+    texture_edits.extend(caption_edits(
+        sign_file, MEMORY_MACHINE_TEXTURE_OFFSET, 128, 128, (101, 50, 107, 126), memory_machine_caption,
+    ))
+    yield "sharedassets2.assets.resS", sign_file, texture_edits
 
 
 def write_patch(data_root, target):
@@ -207,7 +241,7 @@ def write_patch(data_root, target):
     count = 5
     target.parent.mkdir(parents=True, exist_ok=True)
     with gzip.GzipFile(target, "wb", mtime=0) as output:
-        output.write(b"CLUA" + struct.pack("<i", count))
+        output.write(b"CLU3" + struct.pack("<i", count))
         written = 0
         for name, source, edits in game_patches(data_root, ukrainian):
             edited = apply_edits(source, edits)
@@ -227,7 +261,10 @@ def write_patch(data_root, target):
             encoded_name = name.encode("ascii")
             assert len(encoded_name) < 128
             output.write(bytes([len(encoded_name)]) + encoded_name)
-            output.write(source_hash + result_hash)
+            previous_hashes = PREVIOUS_SHA256.get(name, ())
+            output.write(source_hash + result_hash + bytes([len(previous_hashes)]))
+            for previous_hash in previous_hashes:
+                output.write(bytes.fromhex(previous_hash))
             output.write(struct.pack("<i", len(edits)))
             for start, end, insert in sorted(edits):
                 output.write(struct.pack("<qii", start, end-start, len(insert)))
