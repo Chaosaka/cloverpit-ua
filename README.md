@@ -2,7 +2,7 @@
 
 Версія **v1.2.1** для Windows і Steam-збірки **22785177**. Містить 1 542 рядки для основної гри та Unholy Fusion і 43 українські варіанти текстур.
 
-[Завантажити українізатор](https://github.com/Mr-Gutik/cloverpit-ua/releases/latest)
+[Завантажити українізатор](https://raw.githubusercontent.com/Mr-Gutik/cloverpit-ua/b324086aef19ba0eb3e79254785d80ccbfe4236d/CloverPit-UA-v1.2.1-22785177.zip)
 
 Український текст використовує **Bahnschrift SemiCondensed Bold**, як заголовок «Готово» в інсталяторі. М’яка тінь меню малюється під усім написом і зберігає розмиття зі штатних налаштувань гри.
 
