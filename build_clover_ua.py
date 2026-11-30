@@ -41,6 +41,7 @@ PREVIOUS_SHA256 = {
         "6fcb995bab2211f084e17a2cbd89520ad6aa38bfebf49f7fdea33ea32a285b09",
         "e9428b14d9f4061be67f6bed2580a5c7c46c76eb16aff6f2913b757e1f6f229d",
         "9904da7f055515fd22118a722f660d26593c66377499082c63fef785f1ac55f0",
+        "a667497590e86876bb34b323fb0716a5078300367d9ad34495dac27bd4d33cec",
     ),
 }
 # The 128 × 128 texture variants share the same inscription on their backs.
@@ -238,7 +239,7 @@ def game_patches(data_root, ukrainian):
         sign_file, MEMORY_MACHINE_TEXTURE_OFFSET, 128, 128, (101, 50, 107, 126), memory_machine_caption,
     ))
     texture_edits.extend(caption_edits(sign_file, 0x0210BAA0, 128, 128, (12, 57, 115, 65), inner_eye_caption))
-    texture_edits.extend(caption_edits(sign_file, 0x03108290, 128, 128, (16, 57, 112, 71), deep_caption))
+    texture_edits.extend(caption_edits(sign_file, 0x03108290, 128, 128, (16, 57, 112, 78), deep_caption))
     texture_edits.extend(caption_edits(
         sign_file, 0x02161020, 96, 128, (6, 9, 43, 19),
         lambda pixels: anatomy_caption(pixels, "Око", 43, 19),

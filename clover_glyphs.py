@@ -547,6 +547,8 @@ def deep_caption(pixels):
     paper, ink, edge = (173, 47, 43), (182, 209, 198), (207, 146, 106)
     title = caption_rows("ГЛИБИНА", DEEP_GLYPHS)
     rows = tuple(title[y * len(title) // 12] for y in range(12))
+    subtitle = caption_rows("МИ ПАДАЄМО")
+    old_subtitle_ink = {(25, 11, 10), (45, 29, 33), (85, 28, 34), (113, 27, 34)}
 
     def paint(x, y):
         r, g, b = texture_pixel(pixels, x, y)
@@ -556,12 +558,24 @@ def deep_caption(pixels):
         elif y < 62 and r < 90 and g < 60:
             put_texture_pixel(pixels, x, y, ink, 104)
 
+    def paint_subtitle(x, y):
+        opacity = 211 if (x * 3 + y) % 7 == 0 else 235
+        put_texture_pixel(pixels, x, y, edge, opacity)
+
     for left in (16, 69):
         for y in range(59, 71):
             for x in range(left, left + 43):
                 if texture_pixel(pixels, x, y) in (ink, edge):
                     put_texture_pixel(pixels, x, y, paper)
         print_caption(rows, left, 57, paint)
+
+        # Remove the exposed English strokes at the sides of the illustration.
+        for y in range(73, 78):
+            for start, stop in ((left, left + (10 if y == 77 else 9)), (left + 28, left + 43)):
+                for x in range(start, stop):
+                    if texture_pixel(pixels, x, y) in old_subtitle_ink:
+                        put_texture_pixel(pixels, x, y, paper)
+        print_caption(subtitle, left, 73, paint_subtitle)
 
 
 def magazine_page_caption(pixels):
