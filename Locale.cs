@@ -39,6 +39,7 @@ namespace CloverPit.Ukrainian
         private readonly Dictionary<RectTransform, Vector2> phoneWidths = new Dictionary<RectTransform, Vector2>();
         private readonly List<MatTextureSwitcher_Localizer> localizedMaterials = new List<MatTextureSwitcher_Localizer>();
         private readonly List<TMP_FontAsset> extendedFonts = new List<TMP_FontAsset>();
+        private readonly TextLayout textLayout = new TextLayout();
         private TMP_FontAsset selectedFont;
         private TMP_FontAsset fallbackFont;
         private bool originalStyle;
@@ -147,12 +148,14 @@ namespace CloverPit.Ukrainian
                 return;
             }
             LocalizeMenuBanner();
-            if (!refresh && Time.unscaledTime < nextScan)
-                return;
-            refresh = false;
-            localized = true;
-            nextScan = Time.unscaledTime + 0.75f;
-            ApplyPresentation();
+            if (refresh || Time.unscaledTime >= nextScan)
+            {
+                refresh = false;
+                localized = true;
+                nextScan = Time.unscaledTime + 0.75f;
+                ApplyPresentation();
+            }
+            textLayout.Update();
         }
 
         private void LoadFonts()
@@ -270,7 +273,10 @@ namespace CloverPit.Ukrainian
                 {
                     TextStyle previous;
                     if (originalFonts.TryGetValue(label, out previous))
+                    {
+                        previous.RestoreSpacing(label);
                         previous.Release();
+                    }
                     originalFonts[label] = new TextStyle(label, selectedFont);
                 }
                 else if (fallbackFont && !extendedFonts.Contains(font))
@@ -293,6 +299,7 @@ namespace CloverPit.Ukrainian
 
         private void RestorePresentation()
         {
+            textLayout.Restore();
             for (int i = materialBindings.Count - 1; i >= 0; i--)
             {
                 MaterialBinding binding = materialBindings[i];
@@ -315,8 +322,12 @@ namespace CloverPit.Ukrainian
             localizedTextures.Clear();
             foreach (var item in originalFonts)
             {
-                if (item.Key && item.Key.font == selectedFont)
-                    item.Value.Restore(item.Key);
+                if (item.Key)
+                {
+                    item.Value.RestoreSpacing(item.Key);
+                    if (item.Key.font == selectedFont)
+                        item.Value.RestoreFont(item.Key);
+                }
                 item.Value.Release();
             }
             originalFonts.Clear();
@@ -338,6 +349,8 @@ namespace CloverPit.Ukrainian
         {
             private readonly TMP_FontAsset font;
             private readonly Material material;
+            private readonly float characterSpacing;
+            private readonly float localizedSpacing;
             private readonly Material localizedMaterial;
             private readonly MenuShadow menuShadow;
 
@@ -345,7 +358,11 @@ namespace CloverPit.Ukrainian
             {
                 font = label.font;
                 material = label.fontSharedMaterial;
+                characterSpacing = label.characterSpacing;
                 label.font = ukrainian;
+                bool capitals = (label.fontStyle & FontStyles.UpperCase) != 0;
+                localizedSpacing = Mathf.Max(characterSpacing, capitals ? 6.5f : 2.8f);
+                label.characterSpacing = localizedSpacing;
                 if (material && ukrainian.material)
                 {
                     localizedMaterial = TMP_MaterialManager.GetFallbackMaterial(material, ukrainian.material);
@@ -355,7 +372,13 @@ namespace CloverPit.Ukrainian
                 }
             }
 
-            public void Restore(TMP_Text label)
+            public void RestoreSpacing(TMP_Text label)
+            {
+                if (label.characterSpacing == localizedSpacing)
+                    label.characterSpacing = characterSpacing;
+            }
+
+            public void RestoreFont(TMP_Text label)
             {
                 label.font = font;
                 if (material)
