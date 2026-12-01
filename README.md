@@ -1,8 +1,8 @@
 # Українізатор CloverPit для Steam
 
-Українська локалізація **CloverPit** і доповнення **Unholy Fusion** для Steam на Windows. Версія **v1.2.1** підтримує Steam-збірку **22785177** і містить **1 542 перекладені рядки** та **43 українські варіанти текстур**.
+Українська локалізація **CloverPit** і доповнення **Unholy Fusion** для Steam на Windows. Версія **v1.2.2** підтримує Steam-збірку **22785177** і містить **1 542 перекладені рядки** та **43 українські варіанти текстур**.
 
-[Завантажити українізатор CloverPit v1.2.1](https://raw.githubusercontent.com/Mr-Gutik/cloverpit-ua/b324086aef19ba0eb3e79254785d80ccbfe4236d/CloverPit-UA-v1.2.1-22785177.zip)
+[Опубліковані релізи українізатора CloverPit](https://github.com/Mr-Gutik/cloverpit-ua/releases)
 
 Ukrainian fan translation for CloverPit and the Unholy Fusion DLC on Steam (Windows).
 
@@ -17,7 +17,7 @@ Ukrainian fan translation for CloverPit and the Unholy Fusion DLC on Steam (Wind
 1. Закрийте CloverPit і розпакуйте архів.
 2. Запустіть **CloverPit-UA.exe**. Перевірте знайдену папку або виберіть папку, де лежить `CloverPit.exe`.
 3. За бажанням поставте галочку **Додаткове оформлення кімнати**. Натисніть **Встановити українську**, а після встановлення — **Закрити**.
-4. Запустіть CloverPit у Steam. Виберіть **Українська** в налаштуваннях мови.
+4. Запустіть CloverPit у Steam. Виберіть **Українська** на екрані першого запуску або в налаштуваннях мови.
 
 Вікно інсталятора підказує дії. Під час переходу зі старої збірки оригінали беруться з `CloverPit-UA-backup`. Перед заміною інсталятор перевіряє контрольні суми всіх потрібних файлів.
 

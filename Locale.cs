@@ -134,9 +134,36 @@ namespace CloverPit.Ukrainian
             {
                 Translation.Language[] order = Translation.LanguagesInOrder;
                 if (!order.Contains(Ukrainian))
-                    LanguageOrder.SetValue(null, order.Take(1).Concat(new[] { Ukrainian }).Concat(order.Skip(1)).ToArray());
+                {
+                    order = order.Take(1).Concat(new[] { Ukrainian }).Concat(order.Skip(1)).ToArray();
+                    LanguageOrder.SetValue(null, order);
+                }
+                IntroScript intro = IntroScript.instance;
+                if (intro && intro.gameObject.scene == scene)
+                    ExpandLanguageButtons(intro, order.Length);
             }
             MarkForRefresh();
+        }
+
+        private static void ExpandLanguageButtons(IntroScript intro, int languageCount)
+        {
+            var buttons = intro.languagesButtons;
+            int originalCount = buttons.Length;
+            if (originalCount >= languageCount)
+                return;
+
+            var template = buttons[originalCount - 1];
+            Vector2 position = template.rectTransform.anchoredPosition;
+            Vector2 step = position - buttons[originalCount - 2].rectTransform.anchoredPosition;
+            Array.Resize(ref buttons, languageCount);
+            for (int index = originalCount; index < buttons.Length; index++)
+            {
+                position += step;
+                var button = Instantiate(template, template.transform.parent, false);
+                button.rectTransform.anchoredPosition = position;
+                buttons[index] = button;
+            }
+            intro.languagesButtons = buttons;
         }
 
         private void MarkForRefresh()
