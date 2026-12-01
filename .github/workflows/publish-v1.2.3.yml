@@ -1,0 +1,63 @@
+name: Publish CloverPit UA v1.2.3
+on:
+  push:
+    branches: ['downloads/v1.2.3']
+    paths: ['.github/workflows/publish-v1.2.3.yml']
+jobs:
+  publish:
+    if: github.repository == 'Chaosaka/cloverpit-ua'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_TARGET: 'fab89a51706635014d14b85404f329ad5bb1d888'
+      ARCHIVE_BLOB: 'f08bf8e52022eb03586cf73991b8e6cc11074670'
+      ARCHIVE_SHA256: 'eb2c46bd77c409fdfb1065daef1ee6a69f1c45f5c29dc8a713b562f76530da8d'
+      RELEASE_TITLE: 'Українізатор CloverPit v1.2.3 для Steam'
+      RELEASE_NOTES: |
+        > Знайдеш у собі сили вийти?
+
+        **CloverPit українською** — фінальна збірка безкоштовної фан-локалізації гри й доповнення **Unholy Fusion**. Призначена для Steam на Windows, збірка гри **22785177**.
+
+        Українською читаються меню, репліки, підказки в телефоні й описи талісманів. Усього **1 542 перекладені рядки** й **43 варіанти текстур**. Шрифт і підгонка інтерфейсу застосовуються під час вибору української мови.
+
+        **Український переклад підготував Chaosaka.** У v1.2.3 цей підпис з’явився в інсталяторі та українських титрах. Збірку можна встановити поверх v1.2.2.
+
+        ### Додаткове оформлення кімнати
+
+        Окрема галочка в інсталяторі додає томатний сік «Відчай», стікер Chaos, газету «Вечірній борг» із заголовком «Платіж пройшов. Людина — ні» й табличку «Хрещатик · Вихід після сплати» над дверима.
+
+        ### Встановлення
+
+        1. Закрийте гру й розпакуйте `CloverPit-UA-v1.2.3-22785177.zip`.
+        2. Запустіть `CloverPit-UA.exe`. Підтвердьте знайдену папку гри або виберіть її вручну й натисніть **Встановити українську**.
+        3. Запустіть CloverPit через Steam і виберіть **Українська** в налаштуваннях мови або на екрані першого запуску.
+
+        [Ручне встановлення без запуску EXE](https://github.com/Chaosaka/cloverpit-ua/blob/fab89a51706635014d14b85404f329ad5bb1d888/MANUAL.md) · [Вихідний код](https://github.com/Chaosaka/cloverpit-ua/tree/fab89a51706635014d14b85404f329ad5bb1d888)
+
+        ### Для розробників
+
+        На чистій інсталяції патч оновлює два маніфести Unity та додає модуль локалізації. Підгонка шрифту, інтерфейсу й текстур діє з активною українською. [Англомовна інструкція для Panik Arcade](https://github.com/Chaosaka/cloverpit-ua/blob/fab89a51706635014d14b85404f329ad5bb1d888/INTEGRATION.md) містить карту файлів, залежності й команди експорту CSV та PNG для імпорту в Unity.
+
+        Дякую, що граєте українською.
+
+        <details>
+        <summary>Ще один раунд?</summary>
+
+        Кнопка «Вийти» на місці. Сила волі ще завантажується.
+
+        </details>
+    steps:
+      - name: Verify and publish the archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          asset="$RUNNER_TEMP/CloverPit-UA-v1.2.3-22785177.zip"
+          notes="$RUNNER_TEMP/release-v1.2.3.md"
+          gh api "repos/$GITHUB_REPOSITORY/git/blobs/$ARCHIVE_BLOB" --jq .content | base64 --decode > "$asset"
+          printf '%s  %s\n' "$ARCHIVE_SHA256" "$asset" | sha256sum --check --strict
+          printf '%s\n' "$RELEASE_NOTES" > "$notes"
+          gh release create v1.2.3 "$asset" --repo "$GITHUB_REPOSITORY" \
+            --target "$RELEASE_TARGET" --title "$RELEASE_TITLE" --notes-file "$notes" --latest
