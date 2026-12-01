@@ -2,7 +2,7 @@
 
 Українська локалізація **CloverPit** і доповнення **Unholy Fusion** для Steam на Windows. Версія **v1.2.5** підтримує Steam-збірку **22785177** і містить **1 542 перекладені рядки** та **43 українські варіанти текстур**.
 
-[Завантажити українізатор CloverPit](https://github.com/Chaosaka/cloverpit-ua/releases/latest) · [Знімки з гри](screenshots/README.md)
+[Завантажити CloverPit UA v1.2.5](https://raw.githubusercontent.com/Chaosaka/cloverpit-ua/6708e20e89e0547a301901056903ca01c83eb9ea/CloverPit-UA-v1.2.5-22785177.zip) · [Релізи](https://github.com/Chaosaka/cloverpit-ua/releases) · [Знімки з гри](screenshots/README.md)
 
 Ukrainian fan translation for CloverPit and the Unholy Fusion DLC on Steam (Windows).
 
