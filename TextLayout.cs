@@ -1,6 +1,7 @@
 using System;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace CloverPit.Ukrainian
 {
@@ -52,6 +53,7 @@ namespace CloverPit.Ukrainian
             private readonly TMP_Text label;
             private readonly Vector2 originalPosition;
             private readonly TextWrappingModes wrapping;
+            private readonly VerticalAlignmentOptions verticalAlignment;
 
             public MobileCaption(MainMenuScript menu)
             {
@@ -59,8 +61,18 @@ namespace CloverPit.Ukrainian
                 label = menu.adMobileText;
                 originalPosition = label.rectTransform.anchoredPosition;
                 wrapping = label.textWrappingMode;
+                verticalAlignment = label.verticalAlignment;
                 label.textWrappingMode = TextWrappingModes.NoWrap;
-                label.rectTransform.anchoredPosition = originalPosition - Vector2.up * 0.07f;
+
+                var icon = menu.adMobileRect.GetComponentInChildren<RawImage>(true);
+                if (!icon)
+                    return;
+                RectTransform iconRect = icon.rectTransform;
+                RectTransform captionRect = label.rectTransform;
+                Vector3 offset = iconRect.TransformPoint(iconRect.rect.center) -
+                    captionRect.TransformPoint(captionRect.rect.center);
+                captionRect.anchoredPosition += Vector2.up * menu.adMobileRect.InverseTransformVector(offset).y;
+                label.verticalAlignment = VerticalAlignmentOptions.Geometry;
             }
 
             public void Restore()
@@ -68,6 +80,7 @@ namespace CloverPit.Ukrainian
                 if (!label)
                     return;
                 label.textWrappingMode = wrapping;
+                label.verticalAlignment = verticalAlignment;
                 label.rectTransform.anchoredPosition = originalPosition;
             }
         }
