@@ -1,0 +1,52 @@
+name: Publish CloverPit UA v1.2.2
+on:
+  push:
+    branches: ['downloads/v1.2.2']
+    paths: ['.github/workflows/publish-v1.2.2.yml']
+jobs:
+  publish:
+    if: github.repository == 'Mr-Gutik/cloverpit-ua'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_TARGET: '147bd79de1b644d31b74a2d3199f43e9d30c9ace'
+      ARCHIVE_URL: 'https://raw.githubusercontent.com/Mr-Gutik/cloverpit-ua/7ea3569c38fa1b1836d362b0d9622b5ed1346e5b/CloverPit-UA-v1.2.2-22785177.zip'
+      ARCHIVE_SHA256: 'b53f702120f9f295396fa79eb5fdff6a3daf1b4e0669e56b7058f07d2bafba6b'
+      RELEASE_TITLE: 'Українізатор CloverPit v1.2.2 для Steam'
+      RELEASE_NOTES: |
+        > Знайдеш у собі сили вийти?
+        
+        **CloverPit українською** — підсумкова збірка фан-локалізації CloverPit і доповнення **Unholy Fusion** для Steam на Windows. **v1.2.2** підтримує Steam-збірку **22785177**.
+        
+        У збірці **1 542 перекладені рядки** й **43 українські варіанти текстур**. Українською читаються меню, репліки, підказки в телефоні й описи талісманів. На календарі тепер «СІЧ», у печиві з передбаченням — «УДАЧА», на банері Unholy Fusion — «ВЖЕ У ПРОДАЖУ!». Для інтерфейсу підігнано Bahnschrift SemiCondensed Bold зі м’якою тінню в меню.
+        
+        На екрані першого запуску відображаються всі 11 мов. Вибір української мишею та клавіатурою перевірено на тестовій копії.
+        
+        ### Додаткове оформлення кімнати
+        
+        Окрема галочка в інсталяторі додає томатний сік «Відчай», стікер Chaos, газету «Вечірній борг» із заголовком «Платіж пройшов. Людина — ні» й табличку «Хрещатик · Вихід після сплати» над дверима. Оформлення з’являється, коли в грі вибрано українську мову.
+        
+        ### Встановлення
+        
+        1. Закрийте гру й завантажте `CloverPit-UA-v1.2.2-22785177.zip` з розділу **Assets**.
+        2. Розпакуйте ZIP, запустіть `CloverPit-UA.exe` і виберіть папку з `CloverPit.exe`. Оновлення можна встановити поверх v1.2.1.
+        3. Запустіть гру через Steam і виберіть **Українська** на першому екрані або в налаштуваннях мови.
+        
+        [Ручне встановлення без запуску EXE](https://github.com/Mr-Gutik/cloverpit-ua/blob/147bd79de1b644d31b74a2d3199f43e9d30c9ace/MANUAL.md)
+        
+        Дякую, що граєте українською.
+    steps:
+      - name: Verify and publish the archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          asset="$RUNNER_TEMP/CloverPit-UA-v1.2.2-22785177.zip"
+          notes="$RUNNER_TEMP/release-v1.2.2.md"
+          curl --fail --silent --show-error --location --retry 3 "$ARCHIVE_URL" --output "$asset"
+          printf '%s  %s\n' "$ARCHIVE_SHA256" "$asset" | sha256sum --check --strict
+          printf '%s\n' "$RELEASE_NOTES" > "$notes"
+          gh release create v1.2.2 "$asset" --repo "$GITHUB_REPOSITORY" \
+            --target "$RELEASE_TARGET" --title "$RELEASE_TITLE" --notes-file "$notes" --latest
