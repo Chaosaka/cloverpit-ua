@@ -1,10 +1,12 @@
 # Українізатор CloverPit для Steam
 
-Українська локалізація **CloverPit** і доповнення **Unholy Fusion** для Steam на Windows. Версія **v1.2.2** підтримує Steam-збірку **22785177** і містить **1 542 перекладені рядки** та **43 українські варіанти текстур**.
+Українська локалізація **CloverPit** і доповнення **Unholy Fusion** для Steam на Windows. Версія **v1.2.3** підтримує Steam-збірку **22785177** і містить **1 542 перекладені рядки** та **43 українські варіанти текстур**.
 
-[Завантажити українізатор CloverPit v1.2.2](https://github.com/Chaosaka/cloverpit-ua/releases/download/v1.2.2/CloverPit-UA-v1.2.2-22785177.zip) · [Знімки з гри](screenshots/README.md)
+[Завантажити українізатор CloverPit](https://github.com/Chaosaka/cloverpit-ua/releases/latest) · [Знімки з гри](screenshots/README.md)
 
 Ukrainian fan translation for CloverPit and the Unholy Fusion DLC on Steam (Windows).
+
+Автор українського перекладу — **Chaosaka**.
 
 Український текст використовує **Bahnschrift SemiCondensed Bold**, як заголовок «Готово» в інсталяторі. М’яка тінь меню малюється під усім написом і зберігає розмиття зі штатних налаштувань гри.
 
@@ -45,6 +47,10 @@ Start-Process .\CloverPit-UA.exe -ArgumentList '--restore "D:\SteamLibrary\steam
 .\Build-Installer.ps1 -GamePath 'D:\SteamLibrary\steamapps\common\CloverPit'
 ~~~
 
-Результат з’явиться в `build`. Переклад зберігається в `uk.json`. Початкові ідентифікатори мов збережено. Для української обрано локально встановлений Bahnschrift SemiCondensed Bold. Текстури застосовуються під час вибору `uk`, а оригінальні пікселі відновлюються після перемикання.
+Результат з’явиться в `build`. Вихідний код інсталятора й модуля та [словник перекладу](uk.json) доступні в цьому репозиторії.
+
+Для встановлення на Steam модуль підключається через два маніфести в `CloverPit_Data`. У розділі вибору мови з’являється **Українська**. Під час вибору `uk` модуль застосовує шрифт, текстури й підгонку інтерфейсу. Під час переходу на іншу мову він відновлює початкові параметри.
+
+Для інтеграції у вихідний проєкт гри можна імпортувати `uk.json` як локаль `uk` і підключити її текстури як окремі варіанти. Код формування текстур доступний у [build_locale.py](build_locale.py).
 
 CloverPit та Unholy Fusion створені Panik Arcade й видані Future Friends Games.

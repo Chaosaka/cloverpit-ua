@@ -1387,7 +1387,7 @@
   "VARIOUS_MAGAZINE_CREDITS_LOCALIZATION_LQA": "<color=yellow>Перевірка якості локалізації</color>\n\nФранцузька\nRomain Marchand\n\nНімецька\nPhilipp Hermann\n\nІспанська\nLaura Giménez de los Galanes Montiel\n\nПортугальська (Бразилія)\nThierry Carvalho Banhete\n\nРосійська\nAlexander Menshikov\n\nЯпонська\nKana Kacinskas\n\nКитайська (спрощена)\nTerry Xu\n\nКорейська\nKyunghee Jung",
   "VARIOUS_MAGAZINE_CREDITS_SOUNDS": "<color=yellow>Джерела звуків</color>\n\ncrunchymaniac\nAnthonyRamirez\nkyles\nmycompasstv\nGaruda1982\nBenoît.Déchaut\nTasmanianPower\nsanlega\nthaighaudio\nfrenkfurth\ny_ltr27\ncribbler\nYortch\nuniv_lyon3",
   "VARIOUS_MAGAZINE_CREDITS_FRIENDS AND FAMILY": "<color=yellow>Окрема подяка нашим друзям, рідним і улюбленцям!\nОкрема подяка тим, кого вже немає з нами!</color>",
-  "VARIOUS_MAGAZINE_CREDITS_OTHERS": "<color=orange>І, звісно ж, дякуємо вам!</color>",
+  "VARIOUS_MAGAZINE_CREDITS_OTHERS": "Український переклад\nChaosaka\n\n<color=orange>І, звісно ж, дякуємо вам!</color>",
   "TWITCH_UI_VOTE": "Голосуйте!",
   "TWITCH_UI_NOTHING": "Нічого",
   "TWITCH_UI_RESTOCK": "Оновити товар",

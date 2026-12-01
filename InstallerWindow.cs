@@ -38,7 +38,7 @@ internal sealed class InstallerWindow : Form
         var banner = new Banner { Bounds = new Rectangle(0, 0, 632, 112) };
         var title = NewLabel("CloverPit", 106, 16, 490, 58, Brass,
             new Font("Bahnschrift SemiCondensed", 29, FontStyle.Bold));
-        var subtitle = NewLabel("Українська локалізація", 110, 73, 478, 24, Ivory, Font);
+        var subtitle = NewLabel("Українська локалізація · Chaosaka", 110, 73, 478, 24, Ivory, Font);
         title.BackColor = Color.Transparent;
         subtitle.BackColor = Color.Transparent;
         banner.Controls.AddRange(new Control[] { title, subtitle });
