@@ -55,4 +55,10 @@ Start-Process .\CloverPit-UA.exe -ArgumentList '--restore "D:\SteamLibrary\steam
 
 [Англомовна інструкція з інтеграції](INTEGRATION.md) перелічує файли, які змінює або перевіряє інсталятор, залежності й умови активації української. Вона містить команди експорту CSV і 43 PNG для імпорту у вихідний Unity-проєкт.
 
+## Ліцензія
+
+[MIT](LICENSE) поширюється на власний вихідний код CloverPit UA у файлах `.cs`, `.py` і `.ps1`. Умови використання перекладу (`uk.json`), локалізованих текстур, фан-оформлення, скриншотів, файлів гри та шрифтів визначають відповідні правовласники.
+
+The [MIT license](LICENSE) applies to the project's original C#, Python, and PowerShell source code. Localization data, texture patches, fan artwork, screenshots, game assets, and fonts are governed by the permissions for those materials.
+
 CloverPit та Unholy Fusion створені Panik Arcade й видані Future Friends Games.
