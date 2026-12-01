@@ -54,6 +54,6 @@ if ($LASTEXITCODE -ne 0) {
 
 $archivePath = Join-Path $outputFolder 'CloverPit-UA-v1.2.3-22785177.zip'
 $files = @($exePath, $patchPath, (Join-Path $PSScriptRoot 'README.md'), (Join-Path $PSScriptRoot 'MANUAL.md'),
-    (Join-Path $PSScriptRoot 'Prepare-Manual.py'))
+    (Join-Path $PSScriptRoot 'INTEGRATION.md'), (Join-Path $PSScriptRoot 'Prepare-Manual.py'))
 Compress-Archive -LiteralPath $files -DestinationPath $archivePath -Force
 Get-Item -LiteralPath $archivePath
