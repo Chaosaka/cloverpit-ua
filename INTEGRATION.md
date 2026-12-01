@@ -1,6 +1,6 @@
 # CloverPit UA integration guide
 
-For Panik Arcade and Future Friends Games. CloverPit UA v1.2.5 adds Ukrainian to CloverPit and Unholy Fusion on Steam for Windows. The installer targets Steam build **22785177**. The translation has **1,542 keyed text entries** and **43 Ukrainian texture variants**.
+For Panik Arcade and Future Friends Games. CloverPit UA v1.2.6 adds Ukrainian to CloverPit and Unholy Fusion on Steam for Windows. The installer targets Steam build **22785177**. The translation has **1,542 keyed text entries** and **43 Ukrainian texture variants**.
 
 ## Files written by the installer
 
@@ -14,7 +14,7 @@ These paths start at the folder that contains `CloverPit.exe`.
 | `CloverPit_Data/CloverPit-UA-fan-art.zip` | Adds the four PNGs if **Додаткове оформлення кімнати** is selected. | Adds the Chaos decal and Khreshchatyk sign and adapts the bottles and newspaper in the room when Ukrainian is active. |
 | `CloverPit-UA-backup/` | Saves originals before replacing existing files. | Provides the originals for upgrades from supported earlier releases and for rollback. |
 
-The executable, original game assembly, scenes and stock texture files retain their Steam bytes on a clean v1.2.5 install. The installer validates these additional files against the build before making changes.
+The executable, original game assembly, scenes and stock texture files retain their Steam bytes on a clean v1.2.6 install. The installer validates these additional files against the build before making changes.
 
 | Original file in `CloverPit_Data/` | How the project uses it |
 | --- | --- |
@@ -24,7 +24,7 @@ The executable, original game assembly, scenes and stock texture files retain th
 | `sharedassets0.assets.resS`, `sharedassets2.assets.resS` | Original pixel streams. The module checks the source pixels and creates Ukrainian textures in memory. The optional room art also reads the original bottle atlas from `sharedassets2.assets.resS`. |
 | `level0`, `level1`, `level2` | Build verification and restoration for supported older patches. The current release uses the stock scenes. |
 
-The installer checks SHA-256 hashes and recognizes specific earlier releases through `legacy-hashes.json` and the previous hashes in `build_locale.py`. Upgrades can restore stock assets modified by those earlier releases. The `--restore` operation restores the manifests from backup and removes the module and optional artwork. See [the manual](MANUAL.md) for the player-facing procedure.
+The installer checks SHA-256 hashes and recognizes specific earlier releases through `legacy-hashes.json` and the previous hashes in `build_locale.py`. Upgrades can restore stock assets modified by those earlier releases. In v1.2.6 the current manifests are the source of truth for registration. Installation adds or updates the Ukrainian entries, and `--restore` removes those entries along with the module and optional artwork. This preserves CloverPit PL and other entries. See [the manual](MANUAL.md) for the player-facing procedure.
 
 ## What changes at runtime
 
@@ -52,7 +52,7 @@ The font loads from Windows at runtime. The optional game-root file `CloverPit-U
 | [build_locale.py](https://github.com/Chaosaka/cloverpit-ua/blob/main/build_locale.py), `clover_assets.py`, `clover_glyphs.py` | Validate the game build, export translation assets and build the locale and install payloads. |
 | [Locale.cs](https://github.com/Chaosaka/cloverpit-ua/blob/main/Locale.cs), [TextLayout.cs](https://github.com/Chaosaka/cloverpit-ua/blob/main/TextLayout.cs), [MenuShadow.cs](https://github.com/Chaosaka/cloverpit-ua/blob/main/MenuShadow.cs) | Register Ukrainian, apply and restore presentation, and adjust localized text layouts. |
 | [FanArt.cs](https://github.com/Chaosaka/cloverpit-ua/blob/main/FanArt.cs), `CloverPit-UA-fan-art.zip` | Optional room art and its placement. |
-| [CloverPit-UA.cs](https://github.com/Chaosaka/cloverpit-ua/blob/main/CloverPit-UA.cs), [InstallerWindow.cs](https://github.com/Chaosaka/cloverpit-ua/blob/main/InstallerWindow.cs), [Prepare-Manual.py](Prepare-Manual.py) | Installer, interface and manual file preparation. |
+| [CloverPit-UA.cs](https://github.com/Chaosaka/cloverpit-ua/blob/main/CloverPit-UA.cs), [InstallerWindow.cs](https://github.com/Chaosaka/cloverpit-ua/blob/main/InstallerWindow.cs), [UnityRegistration.cs](https://github.com/Chaosaka/cloverpit-ua/blob/main/UnityRegistration.cs), [Prepare-Manual.py](Prepare-Manual.py) | Installer, interface, shared manifest registration and manual file preparation. |
 
 From the repository root, use a copy of the supported Steam build to generate the import files.
 

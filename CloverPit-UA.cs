@@ -13,12 +13,12 @@ using System.Windows.Forms;
 
 [assembly: AssemblyProduct("CloverPit — Українська локалізація")]
 [assembly: AssemblyTitle("CloverPit UA")]
-[assembly: AssemblyFileVersion("1.2.5.0")]
+[assembly: AssemblyFileVersion("1.2.6.0")]
 
 internal static class CloverPitUA
 {
     private const string Build = "22785177";
-    private const string Version = "v1.2.5";
+    private const string Version = "v1.2.6";
     private const string Backup = "CloverPit-UA-backup";
     private const string FanArtFile = "CloverPit-UA-fan-art.zip";
     private const int PatchFileCount = 13;
@@ -49,6 +49,8 @@ internal static class CloverPitUA
         public string Path;
         public byte[] InitialHash;
         public bool RestoreOriginal;
+        public byte[] ManifestWithoutLocale;
+        public byte[] ManifestWithLocale;
 
         public bool IsCurrent { get { return InitialHash.SequenceEqual(Patch.Ukrainian); } }
         public bool IsOriginal { get { return InitialHash.SequenceEqual(Patch.Original); } }
@@ -215,6 +217,24 @@ internal static class CloverPitUA
                 throw new InvalidDataException("Неприпустимий шлях у пакеті локалізації.");
             if (!File.Exists(filename) && !patch.IsAddition)
                 throw new FileNotFoundException("У папці гри бракує файла " + patch.RelativePath + ".");
+            if (UnityRegistration.IsManifest(patch.RelativePath))
+            {
+                const string assembly = "CloverPit.Ukrainian";
+                byte[] current = File.ReadAllBytes(filename);
+                byte[] withoutLocale = UnityRegistration.Change(current, patch.RelativePath, assembly, false);
+                byte[] withLocale = UnityRegistration.Change(current, patch.RelativePath, assembly, true);
+                patch.Original = HashBytes(withoutLocale);
+                patch.Ukrainian = HashBytes(withLocale);
+                files.Add(new Target
+                {
+                    Path = filename,
+                    Patch = patch,
+                    InitialHash = HashBytes(current),
+                    ManifestWithoutLocale = withoutLocale,
+                    ManifestWithLocale = withLocale
+                });
+                continue;
+            }
             var target = new Target { Path = filename, Patch = patch, InitialHash = HashOrMissing(filename) };
             if (!target.IsCurrent && !target.IsOriginal && !patch.Previous.Any(hash => target.InitialHash.SequenceEqual(hash)))
                 throw new InvalidDataException("Версія файла " + patch.RelativePath +
@@ -248,7 +268,10 @@ internal static class CloverPitUA
             List<Target> targets = GetTargets(root);
             foreach (Target target in targets)
                 target.RestoreOriginal = restore || (target.Patch.IsFanArt && !fanArt);
-            List<Target> selected = targets.Where(target => !(target.RestoreOriginal ? target.IsOriginal : target.IsCurrent)).ToList();
+            List<Target> selected = targets
+                .Where(target => !(target.RestoreOriginal ? target.IsOriginal : target.IsCurrent))
+                .OrderBy(target => (target.ManifestWithLocale != null) == restore ? 0 : 1)
+                .ToList();
             if (selected.Count == 0)
                 return restore ? "Гра вже використовує оригінальні файли." : "Українізатор уже встановлено. У грі виберіть «Українська».";
             StageAndCommit(root, backupRoot, selected);
@@ -271,6 +294,12 @@ internal static class CloverPitUA
             for (int i = 0; i < targets.Count; i++)
             {
                 Target target = targets[i];
+                if (target.ManifestWithLocale != null)
+                {
+                    byte[] manifest = target.RestoreOriginal ? target.ManifestWithoutLocale : target.ManifestWithLocale;
+                    File.WriteAllBytes(staged[i], manifest);
+                    continue;
+                }
                 if (target.Patch.IsAddition)
                 {
                     if (!target.RestoreOriginal)
@@ -384,6 +413,12 @@ internal static class CloverPitUA
             output.Write(buffer, 0, read);
             count -= read;
         }
+    }
+
+    private static byte[] HashBytes(byte[] bytes)
+    {
+        using (var sha = SHA256.Create())
+            return sha.ComputeHash(bytes);
     }
 
     private static byte[] HashFile(string path)

@@ -1,36 +1,42 @@
-# Встановлення української без запуску інсталятора
+# Ручне встановлення CloverPit UA
 
-Ця збірка призначена для Windows і Steam-збірки CloverPit **22785177**. Потрібен Python 3.10 або новіший.
+Архів підтримує Windows і Steam-збірку **22785177**. Для ручного встановлення використайте файли з каталогу `manual/`.
 
-1. Закрийте CloverPit. Якщо вже стоїть попередній українізатор, відновіть оригінальні файли через його інсталятор або перевірку цілісності в Steam.
-2. Розпакуйте архів і відкрийте PowerShell у розпакованій папці. Підставте свій шлях до папки з `CloverPit.exe`.
+1. Закрийте CloverPit і розпакуйте архів. Відкрийте папку з `CloverPit.exe`.
+2. Збережіть копії чинних `CloverPit_Data/ScriptingAssemblies.json` і `CloverPit_Data/RuntimeInitializeOnLoads.json`.
+3. Скопіюйте `CloverPit.Ukrainian.dll` у `CloverPit_Data/Managed/`. Якщо хочете додаткове оформлення кімнати, скопіюйте також `CloverPit-UA-fan-art.zip` у `CloverPit_Data/`.
+4. Додайте `"CloverPit.Ukrainian.dll"` до кінця масиву `names` у `ScriptingAssemblies.json`, а в кінець `types` допишіть `16`. Якщо запис уже є, залиште його на місці. Обидва масиви мають бути однакової довжини.
+5. Додайте до масиву `root` у `RuntimeInitializeOnLoads.json` такий запис, якщо його ще немає.
 
-   ~~~powershell
-   python .\Prepare-Manual.py --game 'D:\SteamLibrary\steamapps\common\CloverPit' --output .\CloverPit-UA-files
-   ~~~
+   ```json
+   {
+     "assemblyName": "CloverPit.Ukrainian",
+     "nameSpace": "CloverPit.Ukrainian",
+     "className": "Locale",
+     "methodName": "Initialize",
+     "loadTypes": 1,
+     "isUnityClass": false
+   }
+   ```
 
-   Скрипт перевірить оригінали за SHA-256, створить файли в `CloverPit-UA-files` і запише їхні контрольні суми в `SHA256SUMS.txt`.
+6. Збережіть записи інших модулів. Запустіть гру зі Steam і виберіть **Українська**.
 
-3. Збережіть резервні копії двох JSON-файлів із таблиці. Скопіюйте файли з `CloverPit-UA-files` у папку гри, зберігши структуру `CloverPit_Data`.
+## Видалення
 
-   | Шлях від папки з `CloverPit.exe` | Дія |
-   | --- | --- |
-   | `CloverPit_Data/RuntimeInitializeOnLoads.json` | Замінити |
-   | `CloverPit_Data/ScriptingAssemblies.json` | Замінити |
-   | `CloverPit_Data/Managed/CloverPit.Ukrainian.dll` | Додати |
+Перемкніться в грі на іншу мову й закрийте її. Видаліть `CloverPit.Ukrainian.dll` із `names` і відповідний елемент із `types`. У `RuntimeInitializeOnLoads.json` видаліть об’єкт ініціалізації `CloverPit.Ukrainian`. Після цього видаліть DLL і, якщо встановили оформлення, `CloverPit_Data/CloverPit-UA-fan-art.zip`. Записи CloverPit PL та інших модулів збережіть.
 
-4. Запустіть гру у Steam і виберіть **Українська** на екрані першого запуску або в налаштуваннях мови.
+Щоб прибрати тільки оформлення кімнати, закрийте гру й видаліть `CloverPit_Data/CloverPit-UA-fan-art.zip`.
 
-## Додаткове оформлення кімнати
+## Підготовка файлів через Python
 
-Додайте прапорець `--fan-art` до команди підготовки. Разом із трьома файлами локалізації скрипт створить `CloverPit_Data/CloverPit-UA-fan-art.zip`. Скопіюйте архів у `CloverPit_Data` цілим. Оформлення діє, коли в грі вибрано українську мову.
+Для чистої Steam-збірки **22785177** можна відтворити файли з патча. Потрібен Python 3.10 або новіший. Запустіть команду в розпакованій папці архіву.
 
-Щоб вимкнути оформлення, закрийте гру й видаліть лише `CloverPit_Data/CloverPit-UA-fan-art.zip`.
+```powershell
+python .\Prepare-Manual.py --game 'D:\SteamLibrary\steamapps\common\CloverPit' --output .\CloverPit-UA-files
+```
 
-Під час запуску CloverPit завантажує `CloverPit.Ukrainian.dll`, який додає українську і вмикає її оформлення. Модуль можна зібрати з вихідного коду за допомогою `Build-Installer.ps1`.
+Параметр `--fan-art` також готує архів оформлення. Скрипт перевіряє контрольні суми чистої гри й записує результат і `SHA256SUMS.txt` в окрему папку. Якщо гра вже має CloverPit PL або інші модулі, перенесіть DLL і за потреби архів оформлення, а записи додайте до чинних маніфестів за кроками 4 і 5.
 
-## Повернення шрифту або файлів гри
+## Оформлення шрифту
 
-Щоб повернути оформлення основного тексту гри, створіть поруч із `CloverPit.exe` файл `CloverPit-UA-font.txt` з одним рядком `original` і перезапустіть гру. Початкова пара — `FontMain` (Bebas Neue) і `FontMain Cyrillic` (Noto Sans Display Regular). Для відсутніх українських знаків використовується встановлений Windows Arial. Щоб повернути Bahnschrift, видаліть текстовий файл і перезапустіть гру.
-
-Щоб зняти локалізацію, виберіть у грі будь-яку штатну мову, закрийте її, поверніть два JSON-файли з резервних копій і видаліть `CloverPit_Data/Managed/CloverPit.Ukrainian.dll`.
+Для штатного оформлення створіть поряд із `CloverPit.exe` файл `CloverPit-UA-font.txt` з одним рядком `original` і перезапустіть гру. У цьому режимі використовуються Bebas Neue та Noto Sans Display із підстановкою Windows Arial для відсутніх українських літер. Щоб повернути Bahnschrift, видаліть цей файл і перезапустіть гру.

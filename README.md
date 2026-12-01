@@ -1,8 +1,8 @@
 # Українізатор CloverPit для Steam
 
-Українська локалізація **CloverPit** і доповнення **Unholy Fusion** для Steam на Windows. Версія **v1.2.5** підтримує Steam-збірку **22785177** і містить **1 542 перекладені рядки** та **43 українські варіанти текстур**.
+Українська локалізація **CloverPit** і доповнення **Unholy Fusion** для Steam на Windows. Версія **v1.2.6** підтримує Steam-збірку **22785177** і містить **1 542 перекладені рядки** та **43 українські варіанти текстур**.
 
-[Завантажити CloverPit UA v1.2.5](https://raw.githubusercontent.com/Chaosaka/cloverpit-ua/6708e20e89e0547a301901056903ca01c83eb9ea/CloverPit-UA-v1.2.5-22785177.zip) · [Релізи](https://github.com/Chaosaka/cloverpit-ua/releases) · [Знімки з гри](screenshots/README.md)
+[Завантажити CloverPit UA v1.2.6](https://raw.githubusercontent.com/Chaosaka/cloverpit-ua/main/download/CloverPit-UA-v1.2.6-22785177.zip) · [Попередні релізи](https://github.com/Chaosaka/cloverpit-ua/releases) · [Знімки з гри](https://github.com/Chaosaka/cloverpit-ua/blob/main/screenshots/README.md)
 
 Ukrainian fan translation for CloverPit and the Unholy Fusion DLC on Steam (Windows).
 
@@ -21,7 +21,13 @@ Ukrainian fan translation for CloverPit and the Unholy Fusion DLC on Steam (Wind
 3. За бажанням поставте галочку **Додаткове оформлення кімнати**. Натисніть **Встановити українську**, а після встановлення — **Закрити**.
 4. Запустіть CloverPit у Steam. Виберіть **Українська** на екрані першого запуску або в налаштуваннях мови.
 
-Вікно інсталятора підказує дії. Під час переходу зі старої збірки оригінали беруться з `CloverPit-UA-backup`. Перед заміною інсталятор перевіряє контрольні суми всіх потрібних файлів.
+Вікно інсталятора підказує дії. Під час переходу зі старої збірки оригінали беруться з `CloverPit-UA-backup`. Перед заміною файлів гри інсталятор перевіряє їхні контрольні суми.
+
+## Спільне встановлення з CloverPit PL
+
+CloverPit UA **v1.2.6** і CloverPit PL **v1.0.2** можна встановити в одну копію гри в будь-якому порядку. У меню будуть окремі пункти **Українська** та **Polski**. Кожен модуль застосовує своє оформлення, коли в грі вибрано його мову.
+
+Якщо вже маєте v1.2.5, запустіть новий інсталятор у тій самій папці гри. Під час оновлення й видалення v1.2.6 зберігає реєстрацію польського перекладу та інших модулів. [CloverPit PL](https://github.com/Chaosaka/cloverpit-pl) · [Сумісність](COMPAT.md)
 
 ## Додаткове оформлення кімнати
 
@@ -31,7 +37,7 @@ Ukrainian fan translation for CloverPit and the Unholy Fusion DLC on Steam (Wind
 
 ## Ручне встановлення й відкат
 
-[Ручна інструкція](MANUAL.md) містить список файлів локалізації, спосіб встановити додаткове оформлення та команду підготовки з оригінальної гри. Щоб зняти локалізацію після встановлення через EXE, спершу перемкніться в грі на штатну мову, закрийте CloverPit і виконайте команду в PowerShell.
+[Ручна інструкція](MANUAL.md) містить список файлів із каталогу `manual/`, записи для маніфестів і спосіб підготувати файли за допомогою Python. Щоб зняти локалізацію після встановлення через EXE, спершу перемкніться в грі на іншу мову, закрийте CloverPit і виконайте команду в PowerShell.
 
 ~~~powershell
 Start-Process .\CloverPit-UA.exe -ArgumentList '--restore "D:\SteamLibrary\steamapps\common\CloverPit"' -Wait
@@ -47,7 +53,7 @@ Start-Process .\CloverPit-UA.exe -ArgumentList '--restore "D:\SteamLibrary\steam
 .\Build-Installer.ps1 -GamePath 'D:\SteamLibrary\steamapps\common\CloverPit'
 ~~~
 
-Результат з’явиться в `build`. Вихідний код інсталятора й модуля та [словник перекладу](uk.json) доступні в цьому репозиторії.
+Результат з’явиться в `build`. Вихідний код інсталятора й модуля та [словник перекладу](https://github.com/Chaosaka/cloverpit-ua/blob/main/uk.json) доступні в цьому репозиторії.
 
 Для встановлення на Steam модуль підключається через два маніфести в `CloverPit_Data`. У розділі вибору мови з’являється **Українська**. Під час вибору `uk` модуль застосовує шрифт, текстури й підгонку інтерфейсу. Під час переходу на іншу мову він відновлює початкові параметри.
 

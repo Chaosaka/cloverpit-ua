@@ -45,15 +45,20 @@ if ($LASTEXITCODE -ne 0) {
 
 $exePath = Join-Path $outputFolder 'CloverPit-UA.exe'
 $compilerOptions = @('/nologo', '/optimize+', '/target:winexe', '/platform:anycpu', '/codepage:65001',
-    '/reference:System.Windows.Forms.dll', '/reference:System.Drawing.dll',
+    '/reference:System.Windows.Forms.dll', '/reference:System.Drawing.dll', '/reference:System.Web.Extensions.dll',
     "/resource:$patchPath,clover-ua.patch.gz", "/out:$exePath")
-& $frameworkCompiler @compilerOptions (Join-Path $PSScriptRoot 'CloverPit-UA.cs') (Join-Path $PSScriptRoot 'InstallerWindow.cs')
+& $frameworkCompiler @compilerOptions (Join-Path $PSScriptRoot 'CloverPit-UA.cs') (Join-Path $PSScriptRoot 'InstallerWindow.cs') (Join-Path $PSScriptRoot 'UnityRegistration.cs')
 if ($LASTEXITCODE -ne 0) {
     throw 'Installer compilation failed.'
 }
 
-$archivePath = Join-Path $outputFolder 'CloverPit-UA-v1.2.5-22785177.zip'
-$files = @($exePath, $patchPath, (Join-Path $PSScriptRoot 'README.md'), (Join-Path $PSScriptRoot 'MANUAL.md'),
-    (Join-Path $PSScriptRoot 'INTEGRATION.md'), (Join-Path $PSScriptRoot 'Prepare-Manual.py'))
+$manual = Join-Path $outputFolder 'manual'
+[void][IO.Directory]::CreateDirectory($manual)
+Copy-Item -LiteralPath $modulePath -Destination $manual
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'CloverPit-UA-fan-art.zip') -Destination $manual
+
+$archivePath = Join-Path $outputFolder 'CloverPit-UA-v1.2.6-22785177.zip'
+$files = @((Join-Path $PSScriptRoot 'COMPAT.md'), $exePath, $patchPath, (Join-Path $PSScriptRoot 'README.md'), (Join-Path $PSScriptRoot 'MANUAL.md'),
+    (Join-Path $PSScriptRoot 'INTEGRATION.md'), (Join-Path $PSScriptRoot 'Prepare-Manual.py'), (Join-Path $PSScriptRoot 'LICENSE'), $manual)
 Compress-Archive -LiteralPath $files -DestinationPath $archivePath -Force
 Get-Item -LiteralPath $archivePath
