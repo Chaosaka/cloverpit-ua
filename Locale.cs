@@ -325,7 +325,7 @@ namespace CloverPit.Ukrainian
                 }
             }
             RectTransform rect = label.rectTransform;
-            if (label.name == "Descr Text" && rect.anchoredPosition == new Vector2(16, -72) &&
+            if (!selectedFont && label.name == "Descr Text" && rect.anchoredPosition == new Vector2(16, -72) &&
                 rect.sizeDelta == new Vector2(-32, 116))
             {
                 phoneWidths[rect] = rect.sizeDelta;

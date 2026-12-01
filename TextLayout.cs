@@ -1,5 +1,4 @@
 using System;
-using System.Reflection;
 using TMPro;
 using UnityEngine;
 
@@ -22,7 +21,6 @@ namespace CloverPit.Ukrainian
                         mobile.Restore();
                     mobile = new MobileCaption(menu);
                 }
-                mobile.Update();
             }
 
             ATMScript terminal = ATMScript.instance;
@@ -50,36 +48,19 @@ namespace CloverPit.Ukrainian
 
         private sealed class MobileCaption
         {
-            private static readonly FieldInfo BannerRestPosition = typeof(MainMenuScript).GetField(
-                "adMobileStartPos", BindingFlags.Instance | BindingFlags.NonPublic);
-
             public readonly MainMenuScript Menu;
             private readonly TMP_Text label;
-            private readonly RectTransform banner;
             private readonly Vector2 originalPosition;
-            private readonly Vector2 restPosition;
             private readonly TextWrappingModes wrapping;
 
             public MobileCaption(MainMenuScript menu)
             {
                 Menu = menu;
                 label = menu.adMobileText;
-                banner = menu.adMobileRect;
                 originalPosition = label.rectTransform.anchoredPosition;
-                restPosition = (Vector3)BannerRestPosition.GetValue(menu);
-                if (restPosition == Vector2.zero)
-                    restPosition = banner.anchoredPosition;
                 wrapping = label.textWrappingMode;
                 label.textWrappingMode = TextWrappingModes.NoWrap;
-            }
-
-            public void Update()
-            {
-                Vector3 bannerMotion = banner.parent.TransformVector(banner.anchoredPosition - restPosition);
-                Vector2 offset = banner.InverseTransformVector(bannerMotion);
-                Vector2 position = originalPosition - Vector2.up * 0.07f - offset;
-                if (label.rectTransform.anchoredPosition != position)
-                    label.rectTransform.anchoredPosition = position;
+                label.rectTransform.anchoredPosition = originalPosition - Vector2.up * 0.07f;
             }
 
             public void Restore()
