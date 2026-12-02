@@ -57,7 +57,7 @@ $manual = Join-Path $outputFolder 'manual'
 Copy-Item -LiteralPath $modulePath -Destination $manual
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'CloverPit-UA-fan-art.zip') -Destination $manual
 
-$archivePath = Join-Path $outputFolder 'CloverPit-UA-v1.2.6-22785177.zip'
+$archivePath = Join-Path $outputFolder 'CloverPit-UA-v1.2.7-22785177.zip'
 $files = @((Join-Path $PSScriptRoot 'COMPAT.md'), $exePath, $patchPath, (Join-Path $PSScriptRoot 'README.md'), (Join-Path $PSScriptRoot 'MANUAL.md'),
     (Join-Path $PSScriptRoot 'INTEGRATION.md'), (Join-Path $PSScriptRoot 'Prepare-Manual.py'), (Join-Path $PSScriptRoot 'LICENSE'), $manual)
 Compress-Archive -LiteralPath $files -DestinationPath $archivePath -Force

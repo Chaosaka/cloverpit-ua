@@ -1,8 +1,8 @@
 # Українізатор CloverPit для Steam
 
-Українська локалізація **CloverPit** і доповнення **Unholy Fusion** для Steam на Windows. Версія **v1.2.6** підтримує Steam-збірку **22785177** і містить **1 542 перекладені рядки** та **43 українські варіанти текстур**.
+Українська локалізація **CloverPit** і доповнення **Unholy Fusion** для Steam на Windows. Версія **v1.2.7** підтримує Steam-збірку **22785177** і містить **1 542 перекладені рядки** та **43 українські варіанти текстур**.
 
-[Завантажити CloverPit UA v1.2.6](https://github.com/Chaosaka/cloverpit-ua/releases/download/v1.2.6/CloverPit-UA-v1.2.6-22785177.zip) · [Релізи](https://github.com/Chaosaka/cloverpit-ua/releases) · [Знімки з гри](https://github.com/Chaosaka/cloverpit-ua/blob/main/screenshots/README.md)
+[Завантажити CloverPit UA v1.2.7](https://github.com/Chaosaka/cloverpit-ua/releases/download/v1.2.7/CloverPit-UA-v1.2.7-22785177.zip) · [Релізи](https://github.com/Chaosaka/cloverpit-ua/releases) · [Знімки з гри](https://github.com/Chaosaka/cloverpit-ua/blob/main/screenshots/README.md)
 
 Ukrainian fan translation for CloverPit and the Unholy Fusion DLC on Steam (Windows).
 
@@ -12,7 +12,7 @@ Ukrainian fan translation for CloverPit and the Unholy Fusion DLC on Steam (Wind
 
 На банері Unholy Fusion з’являється «ВЖЕ У ПРОДАЖУ!», на календарі — «СІЧ», а на записці в печиві — «УДАЧА». Індикатори заряду талісманів використовують штатне оформлення.
 
-З Bahnschrift описи здібностей у телефоні використовують стандартний розмір блоку. Підпис мобільного промо вирівняно зі значком телефона. При наведенні вони піднімаються разом.
+З Bahnschrift описи здібностей у телефоні використовують стандартний розмір блоку. Підпис мобільного промо вирівнюється за положенням значка на екрані. При наведенні вони піднімаються разом.
 
 ## Встановлення
 
@@ -39,7 +39,7 @@ Start-Process .\CloverPit-UA.exe -ArgumentList '--restore "D:\SteamLibrary\steam
 
 Підставте свій шлях до папки гри.
 
-Збірка сумісна з [CloverPit PL v1.0.2](https://github.com/Chaosaka/cloverpit-pl/releases/tag/v1.0.2).
+Збірка сумісна з [CloverPit PL v1.0.3](https://github.com/Chaosaka/cloverpit-pl/releases/tag/v1.0.3).
 
 ## Збирання з коду
 

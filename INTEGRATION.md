@@ -1,6 +1,6 @@
 # CloverPit UA integration guide
 
-For Panik Arcade and Future Friends Games. CloverPit UA v1.2.6 adds Ukrainian to CloverPit and Unholy Fusion on Steam for Windows. The installer targets Steam build **22785177**. The translation has **1,542 keyed text entries** and **43 Ukrainian texture variants**.
+For Panik Arcade and Future Friends Games. CloverPit UA v1.2.7 adds Ukrainian to CloverPit and Unholy Fusion on Steam for Windows. The installer targets Steam build **22785177**. The translation has **1,542 keyed text entries** and **43 Ukrainian texture variants**.
 
 ## Files written by the installer
 
@@ -14,7 +14,7 @@ These paths start at the folder that contains `CloverPit.exe`.
 | `CloverPit_Data/CloverPit-UA-fan-art.zip` | Adds the four PNGs if **Додаткове оформлення кімнати** is selected. | Adds the Chaos decal and Khreshchatyk sign and adapts the bottles and newspaper in the room when Ukrainian is active. |
 | `CloverPit-UA-backup/` | Saves originals before replacing existing files. | Provides the originals for upgrades from supported earlier releases and for rollback. |
 
-The executable, original game assembly, scenes and stock texture files retain their Steam bytes on a clean v1.2.6 install. The installer validates these additional files against the build before making changes.
+The executable, original game assembly, scenes and stock texture files retain their Steam bytes on a clean v1.2.7 install. The installer validates these additional files against the build before making changes.
 
 | Original file in `CloverPit_Data/` | How the project uses it |
 | --- | --- |
@@ -35,7 +35,7 @@ The module adds **Українська** after English in the language picker, u
 | Text and credits | Loads the keyed strings from `uk.json`, including the Ukrainian translation credit for Chaosaka. Runtime values and inline sprite tags follow the original keys. |
 | Type and shadow | Applies Bahnschrift SemiCondensed Bold and Ukrainian spacing to compatible TextMeshPro labels, and retains the soft menu shadow. Battery labels keep their original sprite layout. |
 | In-game phone | Uses the stock 128 × 116 description rectangle with Bahnschrift. The original-font mode and font fallback use the wider 136 × 116 rectangle. |
-| Mobile promo in the menu | Centers the one-line Ukrainian caption beside the phone image. Both move together with the stock hover animation. |
+| Mobile promo in the menu | Aligns the one-line Ukrainian caption with the phone icon in screen space. The stock hover animation moves both together. |
 | ATM rounds | Fits the heading to the label, keeps the round count prominent and uses one skull sprite. |
 | Textures | Selects Ukrainian variants for props such as charms, memory cards, magazines and the DLC banner. Original textures and UI properties are restored on switching languages. |
 | Optional room art | Uses the separate artwork archive for the two bottle labels, newspaper and two decals in the room scene. The Raccoin texture stays in place. Materials, prop rotations and decals are restored when leaving `uk`. |
